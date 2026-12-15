@@ -1,0 +1,346 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>听笺 · 本地影音工作台</title>
+<link rel="icon" type="image/svg+xml" sizes="any" href="/download.svg">
+<style>
+*{box-sizing:border-box}:root{--page-bg:#f5f6f2;--card-bg:white;--card-radius:20px}body{margin:0;background:var(--page-bg);color:#1b3432;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{max-width:960px;margin:0;padding:0 clamp(14px,3vw,44px) 60px}header,.row,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding:24px 0;border-bottom:1px solid #dce3dd}strong{font-size:21px;letter-spacing:2px}header strong{display:flex;align-items:center;gap:14px}small,p{color:#617572;font-size:13px}h1{font-size:clamp(25px,4vw,36px);margin:34px 0 4px;letter-spacing:-1px}p{margin:0 0 17px}section,article,dialog,#preview .tools{background:var(--card-bg);border-radius:var(--card-radius);padding:clamp(16px,3vw,30px);border:1px solid #dce4de;box-shadow:0 6px 24px #13352706}button,input,select,a{font:inherit;color:inherit}button,a,select{cursor:pointer;border:1px solid #dbe4df;background:white;border-radius:10px;padding:8px 13px;text-decoration:none}button:hover,a:hover{background:#edf6f3}button:disabled{opacity:.55}nav{display:flex;padding:4px;background:#f1f4f1;border-radius:12px;width:fit-content}nav button{border:0;background:none;font-weight:500;padding:7px 19px}nav .on{background:white;color:#006652;box-shadow:0 2px 6px #3452}#drop{display:block;text-align:center;background:#f6fbf9;padding:26px 6px;border:1.5px dashed #9dbfb4;border-radius:14px;margin:18px 0;cursor:pointer;overflow-wrap:anywhere}svg{display:block;margin:auto auto 8px}input[type=text],input[type=password]{width:100%;padding:13px;border:1px solid #ccd8d4;border-radius:10px;margin:12px 0}select{max-width:100%;font-size:14px}summary{cursor:pointer;margin:16px 0 0;color:#43635f}h3{font-size:15px;margin:20px 0 10px}.chips{display:flex;flex-wrap:wrap;gap:9px}.chips label{padding:7px 12px;background:#f6f7f5;border-radius:9px;cursor:pointer;font-size:14px}.chips label:has(:checked){color:#08644d;background:#dbf2ea}input{accent-color:#076552}.bar{border-top:1px solid #e5ebe7;margin-top:23px;padding-top:19px}.primary{background:#086a58;color:white;font-weight:600;padding:11px 24px;border:none}.primary:hover{background:#075345}h2{font-size:19px;margin:30px 0 12px}article{margin-bottom:12px;padding:18px;overflow-wrap:anywhere}article button,article a{display:inline-block;font-size:13px;margin:6px 6px 0 0}article b{display:block}dialog{width:min(760px,96vw);color:inherit}dialog::backdrop{background:#0e292760}textarea{width:100%;height:44vh;font:16px/1.9 inherit;font-family:inherit;font-size:16px;line-height:1.9;padding:14px;border:1px solid #ccc;border-radius:10px;margin:12px 0} [hidden]{display:none!important}#err,.bad{color:#ac422e}#flag{color:#167562}#empty{text-align:center;padding:20px;border:1px dashed #cdd9d4;border-radius:14px}
+#methods{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 6px}#methods button{flex:auto;font-size:14px;padding:10px 8px}#methods [aria-pressed=true]{background:#086a58;color:white}#hint{display:block;margin-bottom:12px}article .remove{color:#ab412c}#quality{font-size:13px}#preview{background:var(--page-bg);position:fixed;z-index:10;margin:0 0 0 auto;inset:0;width:calc(100% * 2 / 3);max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;padding:0;overflow:auto}#preview[open]{display:flex;flex-direction:column}#head{flex:1;overflow-wrap:anywhere}#preview::backdrop{background:#102e3033}@keyframes slide{from{transform:translateX(100%)}to{transform:translateX(0)}}@media(prefers-reduced-motion:reduce){#preview[open]{animation:none}}article .view{color:#076552;background:#eff9f5}#edit{position:relative;margin-top:16px;border:1px solid #ccd8d4;border-radius:10px;background:white;cursor:text}
+#edit:focus-within{border-color:#086a58;box-shadow:0 0 0 3px #086a5815}
+#edit #words{display:block;margin:0;padding:13px;border:0;outline:none;background:transparent}
+#words,#measureWords,#wordHint{font:inherit;white-space:pre}
+#measureWords,#wordHint{position:absolute;top:13px;left:13px;pointer-events:none;user-select:none}
+#measureWords{visibility:hidden;width:max-content;position:fixed;left:0;top:0;transform:translateX(-100%)}
+#wordHint{color:#9da6a5;font-size:14px;line-height:24.75px}
+
+#wordHint{max-width:calc(100% - 24px);width:max-content;white-space:normal;overflow-wrap:anywhere}
+#edit.wrapHint #wordHint{position:relative;display:block;top:auto;padding-bottom:9px}
+
+article .result{background:linear-gradient(to right,#dbf2ea var(--fill),#f5f7f5 var(--fill));color:#1b3432;white-space:nowrap}
+article .result.ready,article .result.busy{color:#08644d;border-color:#c7e7db;opacity:1}
+article .result.busy{cursor:progress}
+article .result.ready:before{content:'✓ ';font-weight:bold}
+article .result:hover:enabled{border-color:#08644d}
+#url::placeholder{color:#98a5a3;opacity:1;font-size:14px}
+article .copyLink{background:#f2f4f3;color:#667573;font-size:12px;font-weight:400;border:0;padding:3px 8px;margin:0 0 0 8px;vertical-align:middle;white-space:nowrap;border-radius:6px}
+article .copyLink:hover{background:#e5eae8}
+#wordOpen[hidden]{display:none}
+#preview[open]{border-left:1px solid #ceddd7;box-shadow:-5px 0 20px #1538310d;overscroll-behavior:contain}
+@media(max-width:840px){
+ #preview[open]{width:100%;height:64dvh;inset:auto 0 0;border:0;border-top:1px solid #adc9be;box-shadow:0 -5px 18px #15383118}
+}
+#preview .row{padding:10px clamp(12px,3vw,44px);gap:8px}
+#preview .row:first-child{padding-block:6px 4px}
+#preview button{padding:6px 12px;font-size:14px}
+#head{font-size:17px;max-height:16dvh;overflow:auto;line-height:1.5}
+#draft{flex:1 1 0;min-height:120px;overflow:auto;overscroll-behavior:contain;background:var(--card-bg);margin:0 clamp(10px,2vw,28px) clamp(14px,2.2dvh,24px);border:1px solid #c7d9d2;border-radius:var(--card-radius);padding:10px clamp(12px,1.5vw,24px) 36px;
+font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-size:clamp(17px,1.25vw,19px);font-weight:400;color:#303b38;letter-spacing:.035em;line-height:1.95;white-space:pre-wrap;overflow-wrap:anywhere;outline-color:#97cdbf}
+#draft>div+div{margin-top:.85em}
+#draft b,#draft .chapter{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;letter-spacing:normal}
+#draft .chapter{font-size:1.25em;font-weight:700;color:#086a58;line-height:1.45}
+#draft>div+.chapter{margin-top:1.2em}
+#draft b{color:#086a58;font-weight:650}
+#draft .speaker{display:block;font-size:.85em;font-variant-numeric:tabular-nums}
+#preview .tools{justify-content:flex-start;flex:none;margin:0 clamp(10px,2vw,28px) 12px;padding:10px 14px;gap:6px;font-size:12px}
+#preview .tools button{font-size:13px;padding:6px 10px}
+.tools small{margin-right:auto;font-size:12px}
+.tools summary{margin:0;font-size:12px;color:#617572}
+#wordOpen{background:#dbf2ea;color:#08644d;border-color:#c7e7db}
+#wordOpen:hover{background:#c7e7db}
+.tools details[open]{width:100%;max-height:30dvh;overflow:auto}
+@media(max-width:740px),(max-height:520px){.tools small{display:none}#preview .row{padding:6px 10px}#preview button{font-size:13px;padding:5px 7px}#head{font-size:15px}}
+</style>
+<main><header><strong><img src="/download.svg" width="32" height="32" alt="">听笺</strong><small id="flag">检查本地模型…</small></header>
+<h1>从影音到文字稿</h1><p>在这台 Mac 上转录、整理，导出 Word 文档。</p>
+<section><nav><button class="on" id="web">视频链接</button><button id="local">本地文件</button></nav>
+<label hidden id="drop"><input hidden type="file" id="file"><svg width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="#13816b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v6h22v-6M16 20V5m-7 7 7-7 7 7"/></svg><b id="label">点击选择文件，或拖到这里</b><br><small>视频、音频、SRT、VTT、ASS 或 TXT</small></label>
+<div id="link"><input type="text" id="url" aria-label="视频或播客分享链接" placeholder="粘贴链接 · YouTube、哔哩哔哩、小宇宙、X、抖音、小红书、视频号、TikTok"><p id="platform">可粘贴包含链接的分享文字，部分平台仅支持公开作品</p></div>
+<div class="row"><b>你想得到什么？ <small>可多选</small></b><select id="quality" aria-label="视频画质"><option value="">最佳画质</option><option value="1080">最高 1080p</option><option value="720">最高 720p</option></select></div>
+<div id="chips" class="chips" style="margin:14px 0">
+<label><input type="checkbox" value="full" checked> 完整文字稿</label>
+<label><input type="checkbox" value="brief" checked> AI 总结+核心观点</label>
+<label><input type="checkbox" value="mp4" id="mp4"> MP4 视频</label>
+<label><input type="checkbox" value="mp3" id="mp3"> MP3 音频</label></div>
+<small id="hint">优先使用现成字幕，没有可用字幕时用千问转录。总结与核心观点合为一份 Word。</small>
+<div id="edit">
+<input id="words" type="text" placeholder=" " maxlength="400" autocomplete="off" aria-label="识别提示词（可选），人名、专业术语用逗号分隔">
+<span id="measureWords" aria-hidden="true"></span>
+<span id="wordHint" aria-hidden="true">识别提示词（可选） · 人名、专业术语，用逗号分隔</span>
+</div>
+<div class="bar"><small id="info">保留文字稿 · 不上传本地文件</small><button class="primary" id="go">开始处理　→</button></div><div id="err" role="alert"></div></section>
+<h2>本地文库</h2><div id="list"></div></main>
+<dialog id="preview" aria-labelledby="head"><div class="row"><b id="head"></b><button onclick="closePreview()">关闭</button></div><div id="draft" role="textbox" aria-label="预览正文，可临时编辑" aria-multiline="true" contenteditable="plaintext-only" spellcheck="false"></div><div class="row tools"><small>可临时编辑后复制或发送，原稿保持不变。</small><button id="copy">复制并打开墨问</button><button id="wordOpen" hidden>打开 Word 原稿</button><button id="save">保存为 TXT</button>
+<details><summary>使用墨问 API 保存私密笔记</summary><input type="password" autocomplete="off" id="key" placeholder="墨问 API Key，仅本次使用"><button id="note">发送当前文字到墨问</button></details></div></dialog>
+<script>
+const $=id=>document.getElementById(id),post=(path,body,headers={})=>fetch(path,{method:'POST',body,headers:{'X-Local':'1',...headers}})
+function displayDraft(text,kind){
+ const fragment=document.createDocumentFragment()
+ function paragraph(line){
+  const block=el(fragment,'div','')
+  if(['AI 总结','核心观点'].includes(line.trim()))block.className='chapter'
+  const speaker=line.match(/^【\d+:\d\d:\d\d】\s*(?:发言人\s*(?:\d+|待确认))?\s*/)
+  const lead=speaker||(kind==='brief'&&line.match(/^(?:[^。！？；：:\n]{1,24}：|\d+[.、]\s*)/))
+  if(lead){
+   const b=el(block,'b',lead[0])
+   if(speaker)b.className='speaker'
+   line=line.slice(lead[0].length)
+  }
+  block.append(line)
+ }
+ text=text.replace(/^(【\d+:\d\d:\d\d】[^\S\n]*(?:发言人[^\S\n]*(?:\d+|待确认))?[^\S\n]*)\n(?!【)/gm,'$1')
+ for(let line of text.split(/\r?\n/)){
+  if(!line.trim())continue
+  while(line.length>160){
+   const stop=/[。！？][”’」』]*/.exec(line.slice(85))
+   if(!stop)break
+   const end=85+stop.index+stop[0].length
+   if(line.length-end<30)break
+   paragraph(line.slice(0,end))
+   line=line.slice(end)
+  }
+  paragraph(line)
+ }
+ $('draft').replaceChildren(fragment)
+ preview.querySelector('details').open=false
+}
+const preview=$('preview')
+let previewRequest=0
+function closePreview(){
+ previewRequest++
+ $('key').value=''
+ preview.close()
+}
+document.addEventListener('click',event=>{
+ if(preview.open&&!preview.contains(event.target))closePreview()
+},true)
+document.addEventListener('keydown',event=>{
+ if(preview.open&&event.key==='Escape'&&!event.isComposing&&!event.defaultPrevented)closePreview()
+})
+const words=$('words'),guide=$('wordHint'),measure=$('measureWords')
+function alignGuide(){
+ const value=words.value
+ const pos=document.activeElement===words?(words.selectionDirection==='backward'?words.selectionStart:words.selectionEnd):value.length
+ measure.textContent=value.slice(0,pos)
+ const x=13+measure.getBoundingClientRect().width-words.scrollLeft+(value?8:0)
+ const limit=words.clientWidth-guide.offsetWidth-12
+ $('edit').classList.toggle('wrapHint',guide.offsetHeight>26||pos<value.length||x>limit||x<10)
+ guide.style.left=Math.max(12,Math.min(x,limit))+'px'
+}
+for(const event of ['input','scroll','focus','blur','keyup','click','compositionend','select'])words.addEventListener(event,alignGuide)
+document.addEventListener('selectionchange',()=>{if(document.activeElement===words)alignGuide()})
+new ResizeObserver(alignGuide).observe(words)
+$('edit').onclick=e=>{if(e.target!==words)words.focus()}
+alignGuide()
+if(location.port==='18765')$('platform').textContent='前台模式 · 任务完成前请保持终端窗口打开'
+let online=true,f,last='',title=''
+$('chips').onchange=config
+function config(){
+ let text=!online&&f&&/\.(txt|ass|srt|vtt)$/i.test(f.name)
+ $('mp4').disabled=(online&&siteName(shareUrl())==='小宇宙')||!!text||!!(!online&&f&&f.type.startsWith('audio/'))
+ $('mp3').disabled=!!text
+ $('quality').hidden=!online||$('mp4').disabled||!$('mp4').checked
+ $('go').disabled=!document.querySelector('#chips input:checked:enabled')
+ $('info').textContent=text?'直接整理导入的文字':online?'仅处理有权保存的内容':'文件仅在本机处理'
+}
+function tab(x){
+ online=x;$('drop').hidden=x;$('link').hidden=!x
+ $('local').className=x?'':'on';$('web').className=x?'on':''
+ config()
+}
+$('local').onclick=()=>tab(false);$('web').onclick=()=>tab(true)
+function shareUrl(){
+ return $('url').value.match(/https?:\/\/[^\s，。！？】」》“”<>]+/i)?.[0].replace(/[.,;）)]+$/,'')
+}
+function siteName(u){
+ let h
+ try{h=new URL(u).hostname}catch{return ''}
+ const sites={'YouTube':'youtube.com youtu.be','哔哩哔哩':'bilibili.com b23.tv bilibili.tv bilibili.cn','小宇宙':'xiaoyuzhoufm.com','X':'twitter.com x.com t.co','抖音':'douyin.com iesdouyin.com','小红书':'xiaohongshu.com xhslink.com','视频号':'channels.weixin.qq.com finder.video.qq.com','TikTok':'tiktok.com'}
+ if(h==='weixin.qq.com')return '视频号'
+ return Object.keys(sites).find(k=>sites[k].split(' ').some(d=>h===d||h.endsWith('.'+d)))||''
+}
+$('url').oninput=()=>{
+ config()
+ const u=shareUrl()
+ if(isYT(u)){
+  const p=$('platform'),b=browserFor(u)
+  p.textContent=b?'YouTube · 使用 '+browserNames[b]+' 登录状态 ':'YouTube · 匿名访问 '
+  el(p,'button',b?'改为匿名':'使用 Chrome').onclick=()=>{
+   localStorage.setItem(preference,b?'':'chrome')
+   last=''
+   $('url').oninput()
+   poll()
+  }
+  return
+ }
+ const site=siteName(u)
+ $('platform').textContent=site==='小宇宙'?'小宇宙 · 请使用单集链接，可生成文字稿、总结和 MP3':site==='视频号'?'视频号 · 尝试读取公开网页，微信内专用链接请改用本地文件':site||'请粘贴支持的平台链接'
+}
+function pick(v){if(v){f=v;$('label').textContent=f.name;config()}}
+$('file').onchange=e=>pick(e.target.files[0]);$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();pick(e.dataTransfer.files[0])}
+function isYT(u){try{return /(^|\.)(youtube\.com|youtu\.be)$/.test(new URL(u.match(/https?:\/\/[^\s]+/)[0]).hostname)}catch{return false}}
+const browserNames={chrome:'Chrome',safari:'Safari',firefox:'Firefox',edge:'Edge','':'匿名'}
+const preference='tingjian.youtube.browser'
+function browserFor(url){
+ if(!isYT(url))return ''
+ const choice=localStorage.getItem(preference)
+ return Object.hasOwn(browserNames,choice)?choice:'chrome'
+}
+function needsLogin(r){return r.done&&r.error&&isYT(r.retry?.url)&&/要求登录|会话|登录状态|浏览器权限/.test(r.msg)}
+async function retry(btn,r,b=browserFor(r.retry.url)){
+ btn.disabled=true
+ try{let res=await post('/retry/'+r.id,null,{'X-Browser':b});if(!res.ok)alert(res.status===409?'任务状态已变化，请查看最新记录。':await res.text());await poll()}catch{alert('请检查本地服务')}finally{btn.disabled=false}
+}
+$('go').onclick=async()=>{
+ const u=shareUrl()
+ if($('go').disabled)return
+ if(online?!u:!f)return $('err').textContent=online?'请填写链接':'请先选择文件'
+ let args=new URLSearchParams({url:online?u:'',name:online?'':f.name,mode:'outputs',quality:$('quality').value,words:$('words').value,ai:[...document.querySelectorAll('#chips input:checked:enabled')].map(e=>e.value).join(',')})
+ $('go').disabled=true;$('err').textContent='正在提交至本机…'
+ try{let r=await post('/start?'+args,online?null:f,{'X-Browser':online?browserFor(u):''});$('err').textContent=r.ok?'':await r.text();await poll()}catch{$('err').textContent='连接中断，请检查本地服务'}finally{config()}
+}
+function el(p,tag,s){let e=document.createElement(tag);e.textContent=s;p.append(e);return e}
+async function supplement(btn,r,key){
+ let file=null
+ if(r.needFile.includes(key)){
+  const picker=document.createElement('input')
+  picker.type='file'
+  picker.accept=key==='mp4'?'video/*':'audio/*,video/*'
+  file=await new Promise(resolve=>{
+   picker.onchange=()=>resolve(picker.files[0])
+   picker.oncancel=()=>resolve(null)
+   picker.click()
+  })
+  if(!file)return
+ }
+ btn.disabled=true
+ try{
+  const path='/add/'+r.id+'/'+key+(file?'?name='+encodeURIComponent(file.name):'')
+  const res=await post(path,file,{'X-Browser':browserFor(r.sourceUrl)})
+  if(!res.ok)alert(res.status===409?'任务状态已更新，请查看当前进度。':await res.text())
+  await poll()
+ }catch{alert('提交失败，请检查本地服务')}finally{btn.disabled=false}
+}
+function resultButtons(c,r){
+ const results=r.results||{}
+ for(const option of document.querySelectorAll('#chips input')){
+  const key=option.value,label=option.parentElement.textContent.trim()
+  const name=results[key],percent=name?100:Math.min(99,r.progress?.[key]||0)
+  const btn=el(c,'button',label)
+  btn.className='result'+(name?' ready':percent?' busy':'')
+  btn.style.setProperty('--fill',percent+'%')
+  if(key==='mp4'&&!name&&siteName(r.sourceUrl)==='小宇宙'){
+   btn.disabled=true;btn.title='此播客仅提供音频';continue
+  }
+  if(name){
+   const path='/file/'+r.id+'/'+encodeURIComponent(name)
+   if(key==='full'||key==='brief'){
+    btn.title='查看'+label
+    btn.onclick=async()=>{
+     try{
+      const request=++previewRequest
+      const word=name.endsWith('.docx')
+      const res=await fetch(word?path.replace('/file/','/preview/'):path)
+      if(!res.ok)throw Error()
+      const text=word?(await res.json()).text:await res.text()
+      if(request!==previewRequest)return
+      displayDraft(text,key)
+      const openWord=$('wordOpen')
+      openWord.hidden=!word
+      openWord.onclick=async()=>{
+       try{
+        const response=await post('/open-word/'+r.id+'/'+key)
+        if(!response.ok)throw Error()
+       }catch{alert('无法打开 Word 原稿，请在访达中检查文件和默认打开应用。')}
+      }
+      $('save').dataset.filename=name.replace(/\.(docx|txt)$/,'.txt')
+      title=r.title+' · '+label
+      $('head').textContent=title
+      if(!preview.open)preview.show()
+      preview.scrollTop=0
+      $('draft').scrollTop=0
+     }catch{alert('无法读取文档，请检查文件是否还在文库。')}
+    }
+   }else{
+    btn.title='下载'+name
+    btn.onclick=()=>{const a=document.createElement('a');a.href=path;a.download=name;a.click()}
+   }
+  }else{
+   btn.disabled=!r.done||!r.needFile
+   btn.title=percent?'处理进度约 '+percent+'%':!r.done?'当前任务结束后可补做':r.needFile?.includes(key)?'选择本地原文件补做':'点击补做'+label
+   btn.onclick=()=>supplement(btn,r,key)
+  }
+  btn.setAttribute('aria-label',label+'，'+btn.title)
+ }
+}
+async function poll(){
+ try{let data=await (await fetch('/list')).json()
+ $('flag').textContent=data.models.every(Boolean)?'●　千问 1.7B · 本机就绪':'模型准备中 · '+data.models.filter(Boolean).length+' / 2'
+ let l=$('list'),now=JSON.stringify(data.rows);if(now==last)return;last=now;l.replaceChildren()
+ if(!data.rows.length)el(l,'p','暂无任务，处理后的文件会保存在这里。').id='empty'
+ for(let r of data.rows){
+ let c=el(l,'article','');const heading=el(c,'b',r.serial+'. '+r.title)
+ if(r.sourceUrl){
+  const copy=el(heading,'button','复制链接')
+  copy.className='copyLink'
+  copy.onclick=async()=>{
+   try{await navigator.clipboard.writeText(r.sourceUrl);copy.textContent='已复制';setTimeout(()=>copy.textContent='复制链接',1600)}
+   catch{prompt('请手动复制原链接',r.sourceUrl)}
+  }
+ }
+ el(c,'small',[r.requirements,r.msg].filter(Boolean).join(' · ')).className=r.error?'bad':'';el(c,'br','')
+ if(!r.done&&r.canStop!==false)el(c,'button','停止处理').onclick=()=>post('/stop/'+r.id)
+ if(r.done){
+  if(r.files.length)el(c,'button','在访达中显示').onclick=async()=>{
+   const res=await post('/reveal/'+r.id);if(!res.ok)alert('无法打开文件夹，请检查文件是否还在。')
+  }
+  const del=el(c,'button','删除');del.className='remove'
+  del.onclick=async()=>{
+   if(!confirm('永久删除「'+r.title+'」的任务记录及该任务在听笺文库中的全部文件？\n'+r.files.join('、')+'\n不影响导入的原文件或浏览器另存的副本。'))return
+   del.disabled=true
+   try{const res=await post('/delete/'+r.id);if(!res.ok)alert('删除失败，请确认任务已结束。');await poll()}catch{alert('连接中断，请刷新查看。')}finally{del.disabled=false}
+  }
+ }
+ resultButtons(c,r)
+ if(r.retry){
+  const a=r.retry
+  let btn=el(c,'button','重试'+(a.mode==='video'?' · '+(a.quality?a.quality+'p':'最佳画质'):''))
+  btn.onclick=()=>retry(btn,r)
+  if(isYT(a.url))btn.textContent+=' · '+browserNames[browserFor(a.url)]
+  if(isYT(a.url)){
+   if(location.port==='8765'&&/会话目录|会话数据库/.test(r.msg)){
+    el(c,'small','双击「听笺前台.command」后，请在前台页面重试。')
+    const fg=el(c,'a','打开前台页面 ↗')
+    fg.href='http://127.0.0.1:18765/'
+    fg.target='_blank'
+    fg.rel='noopener noreferrer'
+   }
+   if(needsLogin(r)){
+    const sel=el(c,'select','');sel.setAttribute('aria-label','YouTube 后续任务使用的浏览器')
+    for(const [value,name] of Object.entries(browserNames))sel.add(new Option(name,value))
+    sel.value=browserFor(a.url)
+    const login=el(c,'button','记住选择并重试')
+    login.onclick=()=>{
+     if(sel.value&&sel.value!==browserFor(a.url)&&!confirm('今后的 YouTube 任务将使用 '+browserNames[sel.value]+' 登录状态，是否继续？'))return
+     localStorage.setItem(preference,sel.value)
+     last=''
+     retry(login,r,sel.value)
+    }
+   }
+   let link=el(c,'a','打开原视频 ↗');link.href=a.url;link.target='_blank';link.rel='noopener noreferrer'
+  }
+ }
+ for(let n of r.files){
+ let path='/file/'+r.id+'/'+encodeURIComponent(n)
+ if(n.endsWith('.txt')&&r.files.includes(n.slice(0,-4)+'.docx'))continue
+ if(Object.values(r.results||{}).includes(n))continue
+ const dot=n.indexOf('·')
+ let a=el(c,'a','↓ '+(dot>0?n.slice(0,dot)+n.slice(n.lastIndexOf('.')):n));a.href=path;a.download=n;a.title=n
+ }
+ }
+ }catch{$('flag').textContent='服务已断开，请双击启动听笺'}
+}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(title+'\n'+$('draft').innerText);window.open('https://note.mowen.cn/editor','_blank','noopener')}catch{alert('请选中文字后手动复制')}}
+$('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('draft').innerText]));a.download=$('save').dataset.filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+
+$('note').onclick=async()=>{if(!$('key').value||!confirm('将当前标题和正文发送至墨问并创建笔记？不会自动发布。'))return
+ $('note').disabled=true;try{let r=await post('/note',JSON.stringify({text:title+'\n'+$('draft').innerText,key:$('key').value}),{'Content-Type':'application/json'});alert(await r.text())}finally{$('key').value='';$('note').disabled=false}}
+tab(true)
+poll();setInterval(poll,1800)
+</script></html>

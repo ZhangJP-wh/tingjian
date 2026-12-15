@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+outputs/
+work/
+models/
+*.log
+.env*
+*.docx
+*.mp4
+*.mp3
+*.wav
+*.srt
+*.vtt
+*cookie*
+.DS_Store
