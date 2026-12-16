@@ -305,7 +305,7 @@ async function poll(){
   if(isYT(a.url))btn.textContent+=' · '+browserNames[browserFor(a.url)]
   if(isYT(a.url)){
    if(location.port==='8765'&&/会话目录|会话数据库/.test(r.msg)){
-    el(c,'small','双击「听笺前台.command」后，请在前台页面重试。')
+    el(c,'small','双击「听笺前台.command」并保持终端打开，然后在这里重试。')
     const fg=el(c,'a','打开前台页面 ↗')
     fg.href='http://127.0.0.1:18765/'
     fg.target='_blank'

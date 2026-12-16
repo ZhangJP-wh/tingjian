@@ -45,6 +45,31 @@ def save(p,data):
  t=p.with_suffix('.tmp')
  t.write_text(json.dumps(data,ensure_ascii=False))
  t.replace(p)
+def enqueue(d,auth):
+ # Called under library_lock after validating the browser and YouTube origin.
+ if auth and not foreground:
+  with (STORE.parent/'.front-lock').open('a') as probe:
+   try:fcntl.flock(probe,fcntl.LOCK_EX|fcntl.LOCK_NB)
+   except BlockingIOError:
+    dest=STORE.parent/'.foreground'/d.name
+    try:
+     (d/'temp'/'handoff').touch()
+     d.rename(dest)
+    except OSError:
+     app.logger.warning('无法转交前台，继续由后台处理')
+    else:return
+ tasks.put(d)
+
+def receive_tasks():
+ while True:
+  time.sleep(.5)
+  with library_lock():
+   for marker in sorted(pending.glob('*/temp/handoff')):
+    d=marker.parent.parent
+    if d.is_symlink() or not re.fullmatch('[0-9a-f]{24}',d.name):continue
+    marker.unlink(missing_ok=True)
+    tasks.put(d)
+
 def dispatch():
  while True:
   d=tasks.get()
@@ -200,7 +225,7 @@ def start():
   else:allocate_serial(d)
   save(d/'state',dict(msg='等待处理'))
   if url:supersede_previous(d)
-  tasks.put(d)
+  enqueue(d,auth)
  return dict(id=d.name)
 def folder(i):
  if not re.fullmatch('[0-9a-f]{24}',i):abort(404)
@@ -261,7 +286,7 @@ def retry(i,kind=None):
    shutil.rmtree(d/'temp',ignore_errors=True)
    save(d/'state',state)
    raise
-  tasks.put(d)
+  enqueue(d,auth)
   return dict(id=i)
 
 @app.post('/delete/<i>')
@@ -331,7 +356,11 @@ if __name__=='__main__':
  from werkzeug.serving import make_server
  server=make_server('127.0.0.1',port,app,threaded=True)
  with library_lock():
+  if foreground:
+   front_lock=(STORE.parent/'.front-lock').open('a')
+   fcntl.flock(front_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
   for p in pending.glob('*/state'):
+   if foreground and (p.parent/'temp'/'handoff').is_file():continue
    if not read(p).get('done'):save(p,dict(done=True,error=True,msg='上次运行中断'))
    shutil.rmtree(p.parent/'temp',ignore_errors=True)
    publish(p.parent)
@@ -339,6 +368,7 @@ if __name__=='__main__':
   migrate_serials()
  threading.Thread(target=dispatch,daemon=True).start()
  if foreground:
+  threading.Thread(target=receive_tasks,daemon=True).start()
   print('听笺前台模式 · 请在任务完成后再关闭此窗口。')
   sp.Popen(['/usr/bin/open','http://'+host])
  server.serve_forever()
