@@ -109,7 +109,7 @@ main.compact{--gutter:14px}
 <span id="wordHint" aria-hidden="true">识别提示词（可选） · 人名、专业术语，用逗号分隔</span>
 </div>
 <div class="bar"><small id="info">保留文字稿 · 不上传本地文件</small><button class="primary" id="go">开始处理　→</button></div><div id="err" role="alert"></div></section>
-<h2>本地文库</h2><div id="list"></div></main>
+<h2>任务列表</h2><div id="list"></div></main>
 <dialog id="preview" aria-labelledby="head"><div class="row"><b id="head"></b><button onclick="closePreview()">关闭</button></div><div id="draft" role="textbox" aria-label="预览正文，可临时编辑" aria-multiline="true" contenteditable="plaintext-only" spellcheck="false"></div><div class="row tools"><small>可临时编辑后复制或发送，原稿保持不变。</small><button id="copy">复制并打开墨问</button><button id="wordOpen" hidden>打开 Word 原稿</button><button id="save">保存为 TXT</button>
 <details><summary>使用墨问 API 保存私密笔记</summary><input type="password" autocomplete="off" id="key" placeholder="墨问 API Key，仅本次使用"><button id="note">发送当前文字到墨问</button></details></div></dialog>
 <script>
