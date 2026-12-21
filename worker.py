@@ -128,6 +128,24 @@ def recognize():
     lines.append(stamp(when,who)+text)
  if not lines:raise ValueError('没有识别到可用语音')
  (tmp/'result').write_text('\n\n'.join(lines))
+def proof_stage():
+ from proofreading import local_proofread
+ check('lm')
+ def progress(percent):status('忠实校对 · %d%%'%percent)
+ result=local_proofread(ROOT/'models/lm',(tmp/'result').read_text(),title,a.get('words') or '',progress)
+ save(tmp/'proof',result)
+
+def proof_transcript(s):
+ # Keep the ASR text usable even if the language model cannot load or exits.
+ write('识别原稿.txt',s)
+ status('忠实校对 · 0%')
+ if sp.call([sys.executable,__file__,str(d),'proof']) or not (tmp/'proof').is_file():
+  return s,'校对不可用，已保留原文'
+ text,count,skipped=read(tmp/'proof')
+ note=f'忠实校对 {count} 处' if count else '忠实校对未改动'
+ if skipped:note+=f'（{skipped} 段未能校对，保留原文）'
+ return text,note
+
 def organize(s):
  check('lm');status('正在加载本地文字模型')
  from mlx_lm import load,generate
@@ -209,15 +227,20 @@ def main():
  s=clean(s).strip()
  if not s:raise ValueError('未读取到文字')
  if 'full' in outputs:
+  if (tmp/'result').is_file():
+   s,note=proof_transcript(s)
+   origin+=' · '+note
   status('写入文字稿');doc('完整文字稿',s)
  if 'brief' in outputs:organize(s)
  return origin+' · 已完成'
 try:
- if len(sys.argv)>2:recognize()
+ if sys.argv[2:]==['proof']:proof_stage()
+ elif len(sys.argv)>2:recognize()
  else:
   msg=main()
   if msg:status(msg,done=True)
 except Exception as e:
+ if sys.argv[2:]==['proof']:sys.exit(1)
  if not a.get('browser'):traceback.print_exc()
  if url and type(e).__name__ in ('DownloadError','CookieLoadError','ExtractorError'):
   from download_support import explain

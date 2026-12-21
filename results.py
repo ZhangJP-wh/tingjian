@@ -36,7 +36,7 @@ def progress(msg, requested, prior):
         scores['mp4'] = 30 + percent*69//100
     if '提取 MP3' in msg:
         scores['mp3'] = 30 + percent*69//100
-    for phase,value in [('16 kHz',30),('区分发言人',36),('加载千问',43),('语音识别',45+percent//2),('写入文字稿',98)]:
+    for phase,value in [('16 kHz',30),('区分发言人',36),('加载千问',43),('语音识别',45+percent*(30 if 'full' in requested else 50)//100),('忠实校对',75+percent*22//100),('写入文字稿',98)]:
         if phase in msg:
             scores.update(full=value,brief=value//2)
     for phase,value in [('文字模型',52),('分段提炼',55+percent//4),('生成 AI 总结',82),('提炼核心观点',92)]:

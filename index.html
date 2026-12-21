@@ -102,7 +102,7 @@ main.compact{--gutter:14px}
 <label><input type="checkbox" value="brief" checked> AI 总结+核心观点</label>
 <label><input type="checkbox" value="mp4" id="mp4"> MP4 视频</label>
 <label><input type="checkbox" value="mp3" id="mp3"> MP3 音频</label></div>
-<small id="hint">优先使用现成字幕，没有可用字幕时用千问转录。总结与核心观点合为一份 Word。</small>
+<small id="hint">优先使用现成字幕。千问转录的完整文字稿会自动忠实校对，并保留识别原稿。</small>
 <div id="edit">
 <input id="words" type="text" placeholder=" " maxlength="400" autocomplete="off" aria-label="识别提示词（可选），人名、专业术语用逗号分隔">
 <span id="measureWords" aria-hidden="true"></span>
@@ -448,7 +448,8 @@ async function poll(){
  if(n.endsWith('.txt')&&r.files.includes(n.slice(0,-4)+'.docx'))continue
  if(Object.values(r.results||{}).includes(n))continue
  const dot=n.indexOf('·')
- let a=el(c,'a','↓ '+(dot>0?n.slice(0,dot)+n.slice(n.lastIndexOf('.')):n));a.href=path;a.download=n;a.title=n
+ const raw=/^\d+·识别原稿·.*\.txt$/.test(n)
+ let a=el(c,'a',raw?'↓ 识别原稿 TXT':'↓ '+(dot>0?n.slice(0,dot)+n.slice(n.lastIndexOf('.')):n));a.href=path;a.download=n;a.title=n
  }
  }
  }catch{$('flag').textContent='服务已断开，请双击启动听笺'}
