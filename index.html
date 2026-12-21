@@ -206,7 +206,16 @@ $('go').onclick=async()=>{
  if(online?!u:!f)return $('err').textContent=online?'请填写链接':'请先选择文件'
  let args=new URLSearchParams({url:online?u:'',name:online?'':f.name,mode:'outputs',quality:$('quality').value,words:$('words').value,ai:[...document.querySelectorAll('#chips input:checked:enabled')].map(e=>e.value).join(',')})
  $('go').disabled=true;$('err').textContent='正在提交至本机…'
- try{let r=await post('/start?'+args,online?null:f,{'X-Browser':online?browserFor(u):''});$('err').textContent=r.ok?'':await r.text();await poll()}catch{$('err').textContent='连接中断，请检查本地服务'}finally{config()}
+ const submittedLink=online?$('url').value:null
+ try{
+  const r=await post('/start?'+args,online?null:f,{'X-Browser':online?browserFor(u):''})
+  if(r.ok && submittedLink===$('url').value){
+   $('url').value=''
+   $('url').oninput()
+  }
+  $('err').textContent=r.ok?'':await r.text()
+  await poll()
+ }catch{$('err').textContent='连接中断，请检查本地服务'}finally{config()}
 }
 function el(p,tag,s){let e=document.createElement(tag);e.textContent=s;p.append(e);return e}
 async function supplement(btn,r,key){
