@@ -296,6 +296,18 @@ def delete_task(i):
   try:shutil.rmtree(d)
   except OSError:return '删除失败',500
  return 'ok'
+@app.post('/open-source/<i>')
+def open_source(i):
+ with library_lock():
+  d=folder(i)
+  spec=d/'retry'
+  if d.is_symlink() or spec.is_symlink() or not spec.is_file() or not (d/'state').is_file() or (d/'archived').exists():abort(410)
+  url=read(spec).get('url')
+  if not isinstance(url,str) or not url.lower().startswith(('https://','http://')) or not platform(url):abort(400)
+ try:
+  if sp.call(['/usr/bin/open',url]):abort(500)
+ except OSError:abort(500)
+ return '',204
 @app.post('/open-word/<i>/<kind>')
 def open_word(i,kind):
  if kind not in ('full','brief'):abort(404)
