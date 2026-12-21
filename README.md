@@ -11,7 +11,9 @@ bash install.sh --models
 .venv/bin/python app.py --foreground
 ```
 
-首次安装会从 PyPI 安装依赖，并从 Hugging Face 下载数 GB 的 mlx-community/Qwen3-ASR-1.7B-bf16 和 mlx-community/Qwen3-1.7B-4bit 权重。只需下载或转换影音时可用 `bash install.sh` 跳过模型，以后运行 `.venv/bin/python download_models.py` 补装。
+首次安装会从 PyPI 安装依赖，并从 Hugging Face 下载数 GB 的 mlx-community/Qwen3-ASR-1.7B-bf16 和 mlx-community/Qwen3-4B-Instruct-2507-4bit 权重。只需下载或转换影音时可用 `bash install.sh` 跳过模型，以后运行 `.venv/bin/python download_models.py` 补装。
+
+语音识别使用 1.7B 模型，忠实校对与总结使用 4B 指令模型。前后台模型推理排队执行，内存压力较高时等待再加载。建议使用 16 GB 或更大内存的 Mac。旧版升级时先结束任务并退出服务，再运行 `.venv/bin/python download_models.py`。旧文字模型会备份到 `models/lm-backup`，确认新模型正常后可自行移除备份。
 
 启动后访问 [听笺前台](http://127.0.0.1:18765/)，保持终端运行。以后可双击“听笺前台.command”。也可运行 `.venv/bin/python app.py`，手动访问 [后台入口](http://127.0.0.1:8765/)。两种模式共享文库。
 
@@ -37,7 +39,7 @@ bash install.sh --models
 
 Word 保存校对后的文字，任务卡片上的「识别原稿 TXT」可下载未经校对的版本。同时选择总结时使用校对后的内容。校对模型不可用时保留原文。直接读取的字幕、导入的文本、仅生成总结和已有任务不自动校对。
 
-从旧版本升级后，在项目目录运行 `.venv/bin/python -m pip install -r requirements.txt` 补装拼音校验依赖。使用已有本地文字模型，无需额外下载模型。
+从旧版本升级后，在项目目录运行 `.venv/bin/python -m pip install -r requirements.txt` 补装拼音校验依赖。校对和总结共用同一个本地文字模型。
 
 ### YouTube 的浏览器访问权限
 

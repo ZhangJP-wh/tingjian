@@ -88,6 +88,6 @@ def local_proofread(path, text, title, terms, progress):
              dict(role='assistant',content='[["人工只能","人工智能"]]'),
              dict(role='user',content=data)],
             tokenize=False, add_generation_prompt=True, enable_thinking=False)
-        return '[' + generate(model, tokenizer, prompt=prompt+'[', max_tokens=160,
+        return '[' + generate(model, tokenizer, prompt=prompt+'[', max_tokens=160, prefill_step_size=512,
                         sampler=make_sampler(temp=0)).split('</think>')[-1].strip()
     return proofread(text, title, terms, ask, progress)

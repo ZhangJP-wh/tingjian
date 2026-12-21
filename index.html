@@ -373,7 +373,7 @@ function resultButtons(c,r){
 }
 async function poll(){
  try{let data=await (await fetch('/list')).json()
- $('flag').textContent=data.models.every(Boolean)?'●　千问 1.7B · 本机就绪':'模型准备中 · '+data.models.filter(Boolean).length+' / 2'
+ $('flag').textContent=data.models.every(Boolean)?'●　千问 · 本机就绪':'模型准备中 · '+data.models.filter(Boolean).length+' / 2'
  let l=$('list'),now=JSON.stringify(data.rows);if(now==last)return;last=now;l.replaceChildren()
  if(!data.rows.length)el(l,'p','暂无任务，处理后的文件会保存在这里。').id='empty'
  for(let r of data.rows){
