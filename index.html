@@ -178,6 +178,20 @@ compactLink.onclick=event=>{
  if(!child)alert('请允许听笺打开弹出式窗口')
 }
 window.addEventListener('pageshow',fitWindow)
+let resizeTimer
+window.addEventListener('resize',()=>{
+ clearTimeout(resizeTimer)
+ if(preview.open||(!popupMode&&!appMode.matches))return
+ if(innerWidth<=compactWidth){
+  mainPanel.classList.add('compact')
+  compactLink.hidden=true
+  return
+ }
+ // Some window managers defer scripted resizing until the drag ends.
+ resizeTimer=setTimeout(()=>{
+  if(!preview.open&&innerWidth>compactWidth)fitWindow()
+ },80)
+})
 
 function closePreview(){
  previewRequest++
