@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>听笺 · 本地影音工作台</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="/download.svg">
 <style>
-*{box-sizing:border-box}:root{--page-bg:#f5f6f2;--card-bg:white;--card-radius:20px}body{margin:0;background:var(--page-bg);color:#1b3432;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{--gutter:clamp(14px,3vw,44px);max-width:664px;margin:0 var(--gutter);padding-bottom:60px}.row,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}strong{font-size:21px;letter-spacing:2px}small,p{color:#617572;font-size:13px}p{margin:0 0 17px}section,article,dialog,#preview .tools{background:var(--card-bg);border-radius:var(--card-radius);padding:clamp(16px,3vw,30px);border:1px solid #dce4de;box-shadow:0 6px 24px #13352706}button,input,select,a{font:inherit;color:inherit}button,a,select{cursor:pointer;border:1px solid #dbe4df;background:white;border-radius:10px;padding:8px 13px;text-decoration:none}button:hover,a:hover{background:#edf6f3}button:disabled{opacity:.55}nav{display:flex;padding:4px;background:#f1f4f1;border-radius:12px;width:fit-content}nav button{border:0;background:none;font-weight:500;padding:7px 19px}nav .on{background:white;color:#006652;box-shadow:0 2px 6px #3452}#drop{display:block;text-align:center;background:#f6fbf9;padding:26px 6px;border:1.5px dashed #9dbfb4;border-radius:14px;margin:18px 0;cursor:pointer;overflow-wrap:anywhere}svg{display:block;margin:auto auto 8px}input[type=text],input[type=password]{width:100%;padding:13px;border:1px solid #ccd8d4;border-radius:10px;margin:12px 0}select{max-width:100%;font-size:14px}summary{cursor:pointer;margin:16px 0 0;color:#43635f}h3{font-size:15px;margin:20px 0 10px}.chips{display:flex;flex-wrap:wrap;gap:9px}.chips label{padding:7px 12px;background:#f6f7f5;border-radius:9px;cursor:pointer;font-size:14px}.chips label:has(:checked){color:#08644d;background:#dbf2ea}input{accent-color:#076552}.bar{border-top:1px solid #e5ebe7;margin-top:23px;padding-top:19px}.primary{background:#086a58;color:white;font-weight:600;padding:11px 24px;border:none}.primary:hover{background:#075345}h2{font-size:19px;margin:30px 0 12px}section,article{padding:clamp(16px,3vw,20px)}
+*{box-sizing:border-box}:root{--page-bg:#f5f6f2;--card-bg:white;--card-radius:20px}body{margin:0;background:var(--page-bg);color:#1b3432;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{--content-width:664px;--gutter:clamp(14px,3vw,44px);max-width:var(--content-width);margin:0 var(--gutter);padding-bottom:60px}.row,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}strong{font-size:21px;letter-spacing:2px}small,p{color:#617572;font-size:13px}p{margin:0 0 17px}section,article,dialog,#preview .tools{background:var(--card-bg);border-radius:var(--card-radius);padding:clamp(16px,3vw,30px);border:1px solid #dce4de;box-shadow:0 6px 24px #13352706}button,input,select,a{font:inherit;color:inherit}button,a,select{cursor:pointer;border:1px solid #dbe4df;background:white;border-radius:10px;padding:8px 13px;text-decoration:none}button:hover,a:hover{background:#edf6f3}button:disabled{opacity:.55}nav{display:flex;padding:4px;background:#f1f4f1;border-radius:12px;width:fit-content}nav button{border:0;background:none;font-weight:500;padding:7px 19px}nav .on{background:white;color:#006652;box-shadow:0 2px 6px #3452}#drop{display:block;text-align:center;background:#f6fbf9;padding:26px 6px;border:1.5px dashed #9dbfb4;border-radius:14px;margin:18px 0;cursor:pointer;overflow-wrap:anywhere}svg{display:block;margin:auto auto 8px}input[type=text],input[type=password]{width:100%;padding:13px;border:1px solid #ccd8d4;border-radius:10px;margin:12px 0}select{max-width:100%;font-size:14px}summary{cursor:pointer;margin:16px 0 0;color:#43635f}h3{font-size:15px;margin:20px 0 10px}.chips{display:flex;flex-wrap:wrap;gap:9px}.chips label{padding:7px 12px;background:#f6f7f5;border-radius:9px;cursor:pointer;font-size:14px}.chips label:has(:checked){color:#08644d;background:#dbf2ea}input{accent-color:#076552}.bar{border-top:1px solid #e5ebe7;margin-top:23px;padding-top:19px}.primary{background:#086a58;color:white;font-weight:600;padding:11px 24px;border:none}.primary:hover{background:#075345}h2{font-size:19px;margin:30px 0 12px}section,article{padding:clamp(16px,3vw,20px)}
 article{margin-bottom:12px;overflow-wrap:anywhere}article button,article a{display:inline-block;font-size:13px;margin:6px 6px 0 0}article b{display:block}dialog{width:min(760px,96vw);color:inherit}dialog::backdrop{background:#0e292760}textarea{width:100%;height:44vh;font:16px/1.9 inherit;font-family:inherit;font-size:16px;line-height:1.9;padding:14px;border:1px solid #ccc;border-radius:10px;margin:12px 0} [hidden]{display:none!important}#err,.bad{color:#ac422e}
 header{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:20px;padding:22px 0}
 header strong{display:flex;align-items:center;gap:10px}
@@ -86,9 +86,12 @@ font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-s
 #wordOpen:hover{background:#c7e7db}
 .tools details[open]{width:100%;max-height:30dvh;overflow:auto}
 @media(max-width:740px),(max-height:520px){.tools small{display:none}#preview .row{padding:6px 10px}#preview button{font-size:13px;padding:5px 7px}#head{font-size:15px}}
+main.compact{--gutter:14px}
+#compactWindow{font-size:12px;font-weight:400;color:#086a58;margin-left:12px;white-space:nowrap;text-decoration:none}
+#compactWindow:hover{text-decoration:underline}
 </style>
 <main><header><strong><img src="/download.svg" width="32" height="32" alt="">听笺</strong>
-<div class="intro"><h1>从影音到文字稿</h1><p>在这台 Mac 上转录、整理，导出 Word 文档。</p></div>
+<div class="intro"><h1>从影音到文字稿<a hidden id="compactWindow" href="?compact" target="tingjianCompact">紧凑窗口 ↗</a></h1><p>在这台 Mac 上转录、整理，导出 Word 文档。</p></div>
 <small id="flag">检查本地模型…</small></header>
 <section><nav><button class="on" id="web">视频链接</button><button id="local">本地文件</button></nav>
 <label hidden id="drop"><input hidden type="file" id="file"><svg width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="#13816b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v6h22v-6M16 20V5m-7 7 7-7 7 7"/></svg><b id="label">点击选择文件，或拖到这里</b><br><small>视频、音频、SRT、VTT、ASS 或 TXT</small></label>
@@ -144,10 +147,44 @@ function displayDraft(text,kind){
 }
 const preview=$('preview')
 let previewRequest=0
+const mainPanel=document.querySelector('main')
+const compactLink=$('compactWindow')
+const popupMode=new URLSearchParams(location.search).has('compact')
+const appMode=matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)')
+const compactWidth=parseFloat(getComputedStyle(mainPanel).maxWidth)+28
+let readingWidth=Math.max(1280,innerWidth)
+function fitWindow(){
+ if(document.fullscreenElement||matchMedia('(display-mode: fullscreen)').matches)return
+ const compact=!preview.open
+ const managed=popupMode||appMode.matches
+ mainPanel.classList.toggle('compact',managed&&compact)
+ if(managed){
+  const frame=Math.max(0,outerWidth-innerWidth)
+  const width=Math.min(screen.availWidth,(compact?compactWidth:readingWidth)+frame)
+  if(outerWidth!==width)window.resizeTo(width,outerHeight)
+ }
+ // Offer a script-created window if the browser keeps its own window size.
+ setTimeout(()=>{
+  if(preview.open)return
+  const wide=innerWidth>compactWidth+8
+  compactLink.hidden=!wide||popupMode
+  if(wide)mainPanel.classList.remove('compact')
+ },350)
+}
+compactLink.onclick=event=>{
+ event.preventDefault()
+ const height=Math.min(innerHeight,screen.availHeight-90)
+ const child=window.open(compactLink.href,compactLink.target,'popup,width='+compactWidth+',height='+height)
+ if(!child)alert('请允许听笺打开弹出式窗口')
+}
+window.addEventListener('pageshow',fitWindow)
+
 function closePreview(){
  previewRequest++
  $('key').value=''
+ if(innerWidth>840)readingWidth=innerWidth
  preview.close()
+ fitWindow()
 }
 document.addEventListener('click',event=>{
  if(preview.open&&!preview.contains(event.target))closePreview()
@@ -303,7 +340,7 @@ function resultButtons(c,r){
       $('save').dataset.filename=name.replace(/\.(docx|txt)$/,'.txt')
       title=r.title+' · '+label
       $('head').textContent=title
-      if(!preview.open)preview.show()
+      if(!preview.open){preview.show();fitWindow()}
       preview.scrollTop=0
       $('draft').scrollTop=0
      }catch{alert('无法读取文档，请检查文件是否还在文库。')}
