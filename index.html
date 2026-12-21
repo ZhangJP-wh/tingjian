@@ -46,12 +46,15 @@ article .copyLink:hover{background:#e5eae8}
 #preview button{padding:6px 12px;font-size:14px}
 #head{font-size:17px;max-height:16dvh;overflow:auto;line-height:1.5}
 #draft{flex:1 1 0;min-height:120px;overflow:auto;overscroll-behavior:contain;background:var(--card-bg);margin:0 clamp(10px,2vw,28px) clamp(14px,2.2dvh,24px);border:1px solid #c7d9d2;border-radius:var(--card-radius);padding:10px clamp(12px,1.5vw,24px) 36px;
-font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-size:clamp(17px,1.25vw,19px);font-weight:400;color:#303b38;letter-spacing:.035em;line-height:1.95;white-space:pre-wrap;overflow-wrap:anywhere;outline-color:#97cdbf}
-#draft>div+div{margin-top:.85em}
+font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-size:clamp(16px,1.2vw,17px);font-weight:400;color:#303b38;letter-spacing:normal;line-height:1.625;white-space:pre-wrap;overflow-wrap:anywhere;outline-color:#97cdbf}
+#draft>div+div{margin-top:.5em}
+#draft>.chapter+div{margin-top:.375em}
+#draft>div+.reason{margin-top:.125em;padding-left:1.25em;color:#52635f}
+#draft .reason b{font-weight:500}
 #draft b,#draft .chapter{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;letter-spacing:normal}
 #draft .chapter{font-size:1.25em;font-weight:700;color:#086a58;line-height:1.45}
-#draft>div+.chapter{margin-top:1.2em}
-#draft b{color:#086a58;font-weight:650}
+#draft>div+.chapter{margin-top:1em}
+#draft b{color:#086a58;font-weight:600}
 #draft .speaker{display:block;font-size:.85em;font-variant-numeric:tabular-nums}
 #preview .tools{justify-content:flex-start;flex:none;margin:0 clamp(10px,2vw,28px) 12px;padding:10px 14px;gap:6px;font-size:12px}
 #preview .tools button{font-size:13px;padding:6px 10px}
@@ -91,6 +94,7 @@ function displayDraft(text,kind){
  function paragraph(line){
   const block=el(fragment,'div','')
   if(['AI 总结','核心观点'].includes(line.trim()))block.className='chapter'
+  if(kind==='brief' && /^\s*(?:[-•]\s*)?理由[：:]/.test(line))block.className='reason'
   const speaker=line.match(/^【\d+:\d\d:\d\d】\s*(?:发言人\s*(?:\d+|待确认))?\s*/)
   const lead=speaker||(kind==='brief'&&line.match(/^(?:[^。！？；：:\n]{1,24}：|\d+[.、]\s*)/))
   if(lead){
@@ -314,7 +318,7 @@ async function poll(){
   openSource.className='copyLink openSource'
   openSource.title='在默认浏览器中打开原链接'
   openSource.setAttribute('aria-label',openSource.title)
-  openSource.innerHTML='在<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg>打开'
+  openSource.innerHTML='<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg>打开'
   openSource.onclick=async()=>{
    try{
     const res=await post('/open-source/'+r.id)
