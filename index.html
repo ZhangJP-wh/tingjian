@@ -32,8 +32,8 @@ article .result.busy{cursor:progress}
 article .result.ready:before{content:'✓ ';font-weight:bold}
 article .result:hover:enabled{border-color:#08644d}
 #url::placeholder{color:#98a5a3;opacity:1;font-size:14px}
-article .linkActions{display:inline-flex;align-items:center;vertical-align:middle}
-article .copyLink{display:inline-flex;align-items:center;background:#f2f4f3;color:#667573;font-size:12px;font-weight:400;border:0;padding:3px 8px;margin:0 0 0 8px;vertical-align:middle;white-space:nowrap;border-radius:6px}
+article .linkActions{display:flex;align-items:center;gap:8px;margin:4px 0}
+article .copyLink{display:inline-flex;align-items:center;background:#f2f4f3;color:#667573;font-size:12px;font-weight:400;border:0;padding:3px 8px;margin:0;white-space:nowrap;border-radius:6px}
 article .openSource{color:#174578;gap:2px}
 article .openSource svg{margin:0}
 article .copyLink:hover{background:#e5eae8}
@@ -363,9 +363,9 @@ async function poll(){
  let l=$('list'),now=JSON.stringify(data.rows);if(now==last)return;last=now;l.replaceChildren()
  if(!data.rows.length)el(l,'p','暂无任务，处理后的文件会保存在这里。').id='empty'
  for(let r of data.rows){
- let c=el(l,'article','');const heading=el(c,'b',r.serial+'. '+r.title)
+ let c=el(l,'article','');el(c,'b',r.serial+'. '+r.title)
  if(r.sourceUrl){
-  const actions=el(heading,'span','')
+  const actions=el(c,'div','')
   actions.className='linkActions'
   const copy=el(actions,'button','复制链接')
   copy.className='copyLink'
