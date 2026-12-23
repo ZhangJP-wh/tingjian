@@ -67,3 +67,32 @@ def resolve(url):
                 return audio,parser.fields.get('og:title') or '小宇宙单集'
             raise ValueError('未找到公开音频，请粘贴小宇宙的单集链接，或导入本地音频。')
     raise ValueError('短链接跳转次数过多，请粘贴作品原链接')
+
+def media_key(url):
+    """Compare work IDs locally, retaining the episode of multi-part videos."""
+    from urllib.parse import parse_qsl
+    u=urlsplit(url.strip())
+    site=platform(url.strip())
+    pairs=parse_qsl(u.query,keep_blank_values=True)
+    q=dict(pairs)
+    path=u.path.rstrip('/')
+    if site=='YouTube':
+        if u.hostname in ('youtu.be','www.youtu.be'):video=path.lstrip('/')
+        elif path=='/watch':video=q.get('v')
+        else:
+            match=re.fullmatch(r'/(?:shorts|live|embed)/([\w-]+)',path)
+            video=match and match[1]
+        if video:return site,video
+    if site=='哔哩哔哩':
+        match=re.fullmatch(r'/video/(BV\w+|av\d+)',path)
+        if match:return site,match[1],q.get('p') or '1'
+    patterns={'X':r'/(?:i/web/|[^/]+/)status/(\d+)',
+              '抖音':r'/(?:share/)?video/(\d+)',
+              '小红书':r'/(?:explore|discovery/item)/([\w-]+)',
+              '小宇宙':r'/episode/([\w-]+)',
+              'TikTok':r'/@[^/]+/video/(\d+)'}
+    if site in patterns:
+        match=re.fullmatch(patterns[site],path)
+        if match:return site,match[1]
+    return ('url',u.hostname,path,tuple(sorted((k,v) for k,v in pairs
+            if not k.startswith('utm_') and k not in ('spm_id_from','share_source','share_medium'))),u.fragment)

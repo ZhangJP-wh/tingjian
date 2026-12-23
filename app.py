@@ -1,7 +1,8 @@
 from filenames import numbered
 from pathlib import Path
 import sys,os,json,re,subprocess as sp,secrets,shutil,threading,signal,queue,time
-from platforms import platform
+from platforms import platform, media_key
+import hashlib
 from flask import Flask,request,abort,send_from_directory,send_file
 import requests
 from results import KINDS, results_in, source_for
@@ -27,7 +28,40 @@ def discard_replaced(d):
 
 def publish(d):
  if discard_replaced(d):return
- if foreground:d.rename(STORE/d.name)
+ if foreground:d=d.rename(STORE/d.name)
+ marker=d/'replace'
+ if not marker.is_file():return
+ plan=read(marker)
+ old=folder(plan['id'])
+ if old.is_symlink() or (old/'out').is_symlink() or not (old/'state').is_file():return
+ state=read(d/'state')
+ found=results_in(d/'out')
+ success=state.get('done') and not state.get('error') and not (d/'stop').exists() and set(plan['outputs'])<=found.keys()
+ if success:
+  # Keep the old directory and filenames. Replaying after interruption is safe.
+  (old/'out').mkdir(exist_ok=True)
+  prior=results_in(old/'out')
+  for src in (d/'out').iterdir():
+   if src.is_symlink() or not src.is_file() or src.name.startswith('.'):continue
+   target=old/'out'/src.name
+   for kind,name in found.items():
+    if name==src.name and kind in prior and Path(prior[kind]).suffix==src.suffix:
+     target=old/'out'/prior[kind]
+   stage=d/'incoming'
+   stage.unlink(missing_ok=True)
+   os.link(src,stage)
+   stage.replace(target)
+  for name in ('retry','local'):
+   if (d/name).is_file():save(old/name,read(d/name))
+  (old/'supplement').unlink(missing_ok=True)
+  (old/'merged').touch()
+  save(old/'state',state)
+ else:
+  prior=read(old/'state')
+  prior['notice']='重新处理未完成，已保留原任务 · '+(state.get('msg','') if state.get('error') else '成果不完整')
+  save(old/'state',prior)
+ (d/'archived').touch()
+ discard_replaced(d)
 tasks=queue.Queue()
 lock=threading.Lock()
 active={}
@@ -144,35 +178,37 @@ def migrate_serials():
    target=out/numbered(f.name,serial)
    if not target.exists() and not target.is_symlink():f.rename(target)
 
-def supersede_previous(new=None):
- # Called under library_lock. Explicit submission order wins even within one second.
- seen=set()
- if new:seen.add(task_spec(read(new/'retry'))[0])
- for state in current_states():
-  old=state.parent
-  spec=old/'retry'
-  if old==new or not spec.is_file() or spec.is_symlink():continue
-  key=task_spec(read(spec))[0]
-  if key in seen:
-   (old/'archived').touch()
-   # A worker can finish writing state before its owning service clears temp.
-   # Queued/running jobs are cleaned by their owner in dispatch or publish.
-   if read(state).get('done') and not (old/'temp').exists():discard_replaced(old)
-  elif new is None:seen.add(key)
+def identity(d):
+ if (d/'retry').is_file():return media_key(read(d/'retry')['url'])
+ if (d/'local').is_file():return read(d/'local').get('sha256')
+
+def busy(d):
+ return (d/'temp').exists() or (d/'replace').exists() or not read(d/'state').get('done')
+
+def duplicates(d):
+ key=identity(d)
+ if not key:return []
+ return [p.parent for p in current_states() if p.parent!=d and identity(p.parent)==key]
+
+def replacing():
+ return {read(p.parent/'replace')['id'] for p in current_states() if (p.parent/'replace').exists()}
 
 def library():
  rows=[]
+ hidden=replacing()
  for d in current_states():
+  if d.parent.name in hidden:continue
   a=read(d)
   spec=d.parent/'retry'
+  if (d.parent/'replace').exists():a['msg']='重新处理 · '+a['msg']
   if spec.is_file():
    args=read(spec)
    _,a['requirements']=task_spec(args)
   files=sorted(p.name for p in (d.parent/'out').glob('*') if not p.name.startswith('.') and p.is_file() and not p.is_symlink())
   if not files and a.get('done') and not a.get('error'):a.update(msg='文库中未找到文件，可能已移动或删除',error=True)
   a['results']=results_in(d.parent/'out')
-  if (d.parent/'supplement').is_file():
-   extra=(d.parent/'supplement').read_text()
+  if (d.parent/'supplement').is_file() or (d.parent/'merged').exists():
+   extra=(d.parent/'supplement').read_text() if (d.parent/'supplement').is_file() else ''
    labels={'full':'完整文字稿','brief':'AI 总结+核心观点','mp4':'MP4 视频','mp3':'MP3 音频'}
    a['requirements']='补做'+labels.get(extra,'') if not a.get('done') or a.get('error') else '、'.join(labels[k] for k in KINDS if k in a['results'])
    if 'mp4' in a['results'] and spec.is_file():
@@ -184,6 +220,7 @@ def library():
   rows.append(dict(serial=read(d.parent/'serial'),canStop=d.parent.parent==pending,id=d.parent.name,title=(d.parent/'title').read_text(),files=files,**a))
  return dict(rows=sorted(rows,key=lambda r:r["serial"],reverse=True),models=[(ROOT/'models'/k/'model.safetensors').exists() for k in ['asr','lm']])
 @app.post('/start')
+@app.post('/submit')
 def start():
  from download_support import youtube,BROWSERS
  args=dict(request.args)
@@ -203,28 +240,41 @@ def start():
  (d/'title').write_text(url or Path(name).stem)
  try:
   if not url:
-   with (d/'temp'/'source').open('wb') as f:shutil.copyfileobj(request.stream,f)
+   digest=hashlib.sha256()
+   with (d/'temp'/'source').open('wb') as f:
+    while chunk:=request.stream.read(1024*1024):
+     digest.update(chunk)
+     f.write(chunk)
   if url:save(d/'retry',{k:args.get(k,'') for k in ('url','mode','quality','ai','words')})
-  if not url:save(d/'local',dict(name=name,words=args.get('words','')))
+  if not url:save(d/'local',dict(name=name,words=args.get('words',''),sha256=digest.hexdigest()))
   save(d/'temp'/'args',dict(args,browser=auth))
  except Exception:
   shutil.rmtree(d);raise
  with library_lock():
-  # A repeated submission replaces the files, but keeps the original identity.
-  previous=None
-  if url:
-   key=task_spec(read(d/'retry'))[0]
-   for state in current_states():
-    spec=state.parent/'retry'
-    if spec.is_file() and not spec.is_symlink() and task_spec(read(spec))[0]==key:
-     previous=state.parent
-     break
-  if previous:
+  wanted=set(filter(None,args.get('ai','').split(',')))
+  confirmed=request.headers.get('X-Replace')
+  matches=duplicates(d)
+  if matches:
+   previous=max(matches,key=lambda x:(busy(x),len(wanted & results_in(x/'out').keys()),'full' in results_in(x/'out')))
+   running=busy(previous)
+   prior=read(previous/'state')
+   found=results_in(previous/'out')
+   if running or confirmed!=previous.name:
+    shutil.rmtree(d)
+    return dict(duplicate=True,id=previous.name,serial=read(previous/'serial'),
+     title=(previous/'title').read_text(),busy=running,failed=bool(prior.get('error')),
+     results=list(found),canBrief=not running and 'full' in found and wanted-found.keys()=={'brief'}),409
+   if not wanted or not wanted<=set(KINDS):
+    shutil.rmtree(d)
+    return '请选择要重新生成的成果',400
+   save(d/'replace',dict(id=previous.name,outputs=sorted(wanted)))
    save(d/'serial',read(previous/'serial'))
    (d/'title').write_text((previous/'title').read_text() or url)
+  elif confirmed:
+   shutil.rmtree(d)
+   return '原任务已变化，请重新提交',409
   else:allocate_serial(d)
   save(d/'state',dict(msg='等待处理'))
-  if url:supersede_previous(d)
   enqueue(d,auth)
  return dict(id=d.name)
 def folder(i):
@@ -234,7 +284,7 @@ def checked_task(i):
  d=folder(i)
  if d.is_symlink() or not (d/'state').is_file() or (d/'out').is_symlink():abort(404)
  if (d/'archived').exists():abort(409)
- if i in active or (d/'temp').exists() or not read(d/'state').get('done'):abort(409)
+ if i in replacing() or (d/'replace').exists() or i in active or (d/'temp').exists() or not read(d/'state').get('done'):abort(409)
  return d
 @app.post('/retry/<i>')
 @app.post('/add/<i>/<kind>')
@@ -242,6 +292,7 @@ def retry(i,kind=None):
  from download_support import youtube,BROWSERS
  with library_lock():
   d=checked_task(i)
+  if any(busy(x) for x in duplicates(d)):return '相同任务正在处理',409
   spec=d/'retry'
   if d.parent!=STORE or spec.is_symlink():abort(409)
   state=read(d/'state')
@@ -362,6 +413,24 @@ def note():
   if r.ok and r.json().get('noteId'):return '已保存到墨问，未自动发布'
  except Exception:pass
  return '未确认成功，请先检查墨问笔记、密钥和额度，再决定是否重试。',400
+def recover_pending():
+ for p in sorted(pending.glob('*/state')):
+  d=p.parent
+  if not p.exists() or d.is_symlink():continue
+  if foreground and (d/'temp'/'handoff').is_file():continue
+  state=read(p)
+  if not state.get('done'):
+   # Dispatch creates the log before launching a worker. Never replay a started job.
+   if (state.get('msg')=='等待处理' and (d/'temp'/'args').is_file()
+       and not any((d/k).exists() for k in ('log','archived','stop'))
+       and (not read(d/'temp'/'args').get('browser') or (d/'temp'/'resume-once').exists())):
+    (d/'temp'/'resume-once').unlink(missing_ok=True)
+    tasks.put(d)
+    continue
+   save(p,dict(done=True,error=True,msg='上次运行中断'))
+  shutil.rmtree(d/'temp',ignore_errors=True)
+  publish(d)
+
 if __name__=='__main__':
  import logging
  logging.getLogger('werkzeug').setLevel(logging.WARNING)
@@ -371,12 +440,7 @@ if __name__=='__main__':
   if foreground:
    front_lock=(STORE.parent/'.front-lock').open('a')
    fcntl.flock(front_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-  for p in pending.glob('*/state'):
-   if foreground and (p.parent/'temp'/'handoff').is_file():continue
-   if not read(p).get('done'):save(p,dict(done=True,error=True,msg='上次运行中断'))
-   shutil.rmtree(p.parent/'temp',ignore_errors=True)
-   publish(p.parent)
-  supersede_previous()
+  recover_pending()
   migrate_serials()
  threading.Thread(target=dispatch,daemon=True).start()
  if foreground:
