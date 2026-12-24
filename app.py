@@ -1,7 +1,7 @@
 from filenames import numbered
 from pathlib import Path
 import sys,os,json,re,subprocess as sp,secrets,shutil,threading,signal,queue,time
-from platforms import platform, media_key
+from platforms import platform, media_key, browser_work
 import hashlib
 from flask import Flask,request,abort,send_from_directory,send_file
 import requests
@@ -16,6 +16,7 @@ app=Flask(__name__,static_folder=None)
 foreground=__name__=='__main__' and sys.argv[1:]==['--foreground']
 port=18765 if foreground else 8765
 host=f'127.0.0.1:{port}'
+CHROME_ORIGIN='chrome-extension://dhfoalbaaloibdaldhekjihdlflahaao'
 # Keep unfinished jobs separate so restarting either service cannot erase the other's work.
 pending=STORE.parent/'.foreground' if foreground else STORE
 pending.mkdir(mode=0o700,exist_ok=True)
@@ -122,7 +123,11 @@ def dispatch():
    publish(d)
 @app.before_request
 def guard():
- if request.host!=host or request.headers.get('Sec-Fetch-Site')=='cross-site':abort(403)
+ if request.host!=host:abort(403)
+ if request.endpoint=='chrome_submit' and request.method=='POST':
+  if request.headers.get('Origin')!=CHROME_ORIGIN or request.headers.get('X-Tingjian-Chrome')!='1':abort(403)
+  return
+ if request.headers.get('Sec-Fetch-Site')=='cross-site':abort(403)
  if request.method=='POST' and (request.headers.get('X-Local')!='1' or request.headers.get('Origin','http://'+host)!='http://'+host):abort(403)
 @app.after_request
 def secure(r):
@@ -219,6 +224,28 @@ def library():
   if a.get('error') and spec.is_file():a['retry']=args
   rows.append(dict(serial=read(d.parent/'serial'),canStop=d.parent.parent==pending,id=d.parent.name,title=(d.parent/'title').read_text(),files=files,**a))
  return dict(rows=sorted(rows,key=lambda r:r["serial"],reverse=True),models=[(ROOT/'models'/k/'model.safetensors').exists() for k in ['asr','lm']])
+@app.post('/chrome-submit')
+def chrome_submit():
+ if not request.is_json:return dict(message='无效的 Chrome 提交'),415
+ request.max_content_length=1024*1024
+ data=request.get_json(silent=True)
+ if not isinstance(data,dict):return dict(message='无效的 Chrome 提交'),400
+ candidates=data.get('urls',[])
+ embedded=data.get('embedded',[])
+ if not isinstance(candidates,list) or not isinstance(embedded,list):
+  return dict(message='无效的 Chrome 提交'),400
+ url=next((work for raw in candidates[:5] if (work:=browser_work(raw))),None)
+ if not url:
+  works={media_key(work):work for raw in embedded[:100] if (work:=browser_work(raw))}
+  if len(works)>1:
+   return dict(message='页面上有多个可处理的视频，请在要处理的视频上右键，或打开它的原页面后再提交。'),422
+  url=next(iter(works.values()),None)
+ if not url:return dict(code='no_work',message='没有找到听笺支持的作品链接。请打开视频的原页面再试。'),422
+ result=submit_task(dict(url=url,mode='outputs',ai='full,brief'))
+ if isinstance(result,tuple) and isinstance(result[0],str):
+  return dict(message=result[0]),result[1]
+ return result
+
 @app.post('/start')
 @app.post('/submit')
 def start():
@@ -227,7 +254,11 @@ def start():
  auth=request.headers.get('X-Browser','')
  url=args.get('url','').strip()
  if auth and (auth not in BROWSERS or not youtube(url) or request.headers.get('Origin')!='http://'+host):return '仅限本机页面的 YouTube 单次授权',403
- name=Path(request.args.get('name','')).name
+ return submit_task(args,auth,request.headers.get('X-Replace'))
+
+def submit_task(args,auth='',confirmed=None):
+ url=args.get('url','').strip()
+ name=Path(args.get('name','')).name
  if url:
   if not platform(url):return '请粘贴受支持平台的公开作品链接',400
   if platform(url)=='小宇宙' and 'mp4' in args.get('ai','').split(','):return '小宇宙音频单集不含 MP4 视频，请选择音频或文字成果。',400
@@ -252,7 +283,6 @@ def start():
   shutil.rmtree(d);raise
  with library_lock():
   wanted=set(filter(None,args.get('ai','').split(',')))
-  confirmed=request.headers.get('X-Replace')
   matches=duplicates(d)
   if matches:
    previous=max(matches,key=lambda x:(busy(x),len(wanted & results_in(x/'out').keys()),'full' in results_in(x/'out')))

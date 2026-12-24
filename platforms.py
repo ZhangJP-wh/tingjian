@@ -1,6 +1,6 @@
 import re
 from html.parser import HTMLParser
-from urllib.parse import urlsplit, urljoin
+from urllib.parse import parse_qsl, parse_qs, urlsplit, urljoin
 import requests
 
 DOMAINS = {
@@ -70,7 +70,6 @@ def resolve(url):
 
 def media_key(url):
     """Compare work IDs locally, retaining the episode of multi-part videos."""
-    from urllib.parse import parse_qsl
     u=urlsplit(url.strip())
     site=platform(url.strip())
     pairs=parse_qsl(u.query,keep_blank_values=True)
@@ -96,3 +95,45 @@ def media_key(url):
         if match:return site,match[1]
     return ('url',u.hostname,path,tuple(sorted((k,v) for k,v in pairs
             if not k.startswith('utm_') and k not in ('spm_id_from','share_source','share_medium'))),u.fragment)
+
+# Mobile share paths and platform short links that lack a work ID in the URL.
+SHARE_PATHS = {
+    'YouTube': r'/(?:v|clip)/[\w-]+',
+    '哔哩哔哩': r'/(?:bangumi/play/(?:ep|ss)\d+|(?:[a-z]{2}/)?play/\d+(?:/\w+)?)',
+    '抖音': r'/share/(?:note|slides)/\d+|/(?:note|slides)/\d+',
+    '视频号': r'/(?:web/)?(?:pages/)?(?:sharefeed|feed|play|video|s)/[^/]+',
+    'TikTok': r'/t/[\w-]+',
+}
+SHORT_HOSTS = {'b23.tv','www.b23.tv','v.douyin.com','v.iesdouyin.com',
+               'xhslink.com','www.xhslink.com','t.co','vm.tiktok.com','vt.tiktok.com'}
+
+def browser_work(raw):
+    """Recognize work URLs without navigating to the source page."""
+    if not isinstance(raw,str) or len(raw)>8192:return None
+    raw=raw.strip()
+    try:
+        u=urlsplit(raw)
+        host=u.hostname or ''
+        if u.scheme not in ('http','https') or u.username is not None or u.port not in (None,80,443):
+            return None
+    except ValueError:
+        return None
+    path=u.path.rstrip('/')
+    if host in ('youtube.com','www.youtube.com','youtube-nocookie.com','www.youtube-nocookie.com'):
+        if match:=re.fullmatch(r'/embed/([\w-]+)',path):
+            return 'https://www.youtube.com/watch?v='+match[1]
+    if host=='player.bilibili.com' and path=='/player.html':
+        query=parse_qs(u.query)
+        bvid=query.get('bvid',[''])[0]
+        aid=query.get('aid',[''])[0]
+        page=query.get('p',['1'])[0]
+        video=bvid if re.fullmatch(r'BV[0-9a-zA-Z]+',bvid) else 'av'+aid if re.fullmatch(r'\d+',aid) else ''
+        if video:
+            suffix='?p='+page if re.fullmatch(r'[1-9]\d*',page) else ''
+            return 'https://www.bilibili.com/video/'+video+suffix
+        return None
+    site=platform(raw)
+    if not site:return None
+    if media_key(raw)[0]!='url':return raw
+    if path and host in SHORT_HOSTS:return raw
+    if re.fullmatch(SHARE_PATHS.get(site,r'(?!)'),path):return raw
