@@ -1,24 +1,72 @@
 const menuId = 'send-to-tingjian'
-const services = ['http://127.0.0.1:18765', 'http://127.0.0.1:8765']
+const services = ['http://127.0.0.1:8765', 'http://127.0.0.1:18765']
 const unavailable = '请启动新版听笺后再试。已运行旧版时，请先等当前任务结束，再重启听笺。'
 
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({
-    id: menuId,
-    title: '发送给听笺 · 文字稿和 AI 总结',
-    contexts: ['all'],
-    documentUrlPatterns: ['http://*/*', 'https://*/*']
-  })
-})
-
-chrome.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId !== menuId) return
-  sendToTingjian(info, tab).catch(error => {
-    chrome.tabs.create({
-      url: chrome.runtime.getURL('status.html') + '#' + encodeURIComponent(error.message)
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({
+      id: menuId,
+      title: '发送给听笺 · 文字稿和 AI 总结',
+      contexts: ['all'],
+      documentUrlPatterns: ['http://*/*', 'https://*/*']
     })
   })
 })
+
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId !== menuId || tab?.id == null) return
+  let message
+  let failed = false
+  try {
+    message = await sendToTingjian(info, tab)
+  } catch (error) {
+    message = error.message
+    failed = true
+  }
+  try {
+    await chrome.scripting.executeScript({
+      target: {tabId: tab.id},
+      func: showToast,
+      args: [message, failed]
+    })
+  } catch {
+    // Chrome can revoke injection access while the request is in flight.
+  }
+})
+
+function showToast(message, failed) {
+  const toastId = 'tingjian-task-toast'
+  document.getElementById(toastId)?.remove()
+  const host = document.createElement('div')
+  host.id = toastId
+  Object.assign(host.style, {
+    position: 'fixed',
+    top: '24px',
+    left: '50%',
+    transform: 'translateX(-50%)',
+    zIndex: '2147483647',
+    width: 'max-content',
+    maxWidth: 'calc(100vw - 32px)',
+    pointerEvents: 'none'
+  })
+  const shadow = host.attachShadow({mode: 'closed'})
+  const notice = document.createElement('div')
+  notice.setAttribute('role', failed ? 'alert' : 'status')
+  notice.lang = 'zh-CN'
+  Object.assign(notice.style, {
+    padding: '12px 22px',
+    borderRadius: '12px',
+    boxShadow: '0 6px 24px #0004',
+    background: failed ? '#922f2b' : '#076652',
+    color: 'white',
+    textAlign: 'center',
+    font: '600 16px/1.5 system-ui, sans-serif'
+  })
+  shadow.append(notice)
+  document.documentElement.append(host)
+  notice.textContent = message
+  setTimeout(() => host.remove(), 2000)
+}
 
 async function submit(service, payload) {
   return fetch(service + '/chrome-submit', {
@@ -58,10 +106,8 @@ async function sendToTingjian(info, tab) {
         }
       }
     }
-    if ((reply.ok || (reply.status === 409 && data.duplicate)) && /^[0-9a-f]{24}$/.test(data.id)) {
-      await chrome.tabs.create({url: service + '/#task-' + data.id})
-      return
-    }
+    if (reply.ok && /^[0-9a-f]{24}$/.test(data.id)) return '听笺任务已添加'
+    if (reply.status === 409 && data.duplicate) return '听笺已有这条任务'
     throw new Error(data.message || unavailable)
   }
   throw new Error(unavailable)

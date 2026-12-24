@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "听笺 · 发送视频",
   "description": "从 Chrome 右键菜单发送视频，在本机生成完整文字稿和 AI 总结。",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnpampS68eTF9sNkrS1JUpfzh+lnzJHy29eFe9fOQNvSbZarRlduITG07QDK8N7i2cVxtEhxJrul1MYxlXAji6iv44UuJ5vcAl09PCmd1MIV/TpczJ45W9IPjZyooVeCfyDbKcNyBJ1rpCznzaVxfrxxH7HMa6jBQE7inkH2Zv+KG2TWoWx+Im86jvvX8nl+/fcp65rWJHcKpr8wbq4LAVrJPO+oozjhtfWT+cl0jjcFz0CTwqogyVD5BI5nsDE6N7RgdTa8K1g4aseKbV9tKjfcccyAXQsUnIuS9rJvadHFi6bkmppjbTIuQEmYqHZZlPlUUTFMsIN5l0a1QJ0imiwIDAQAB",
   "permissions": ["contextMenus", "activeTab", "scripting"],
   "host_permissions": ["http://127.0.0.1/*"],
