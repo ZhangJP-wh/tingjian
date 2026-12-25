@@ -20,7 +20,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   try {
     message = await sendToTingjian(info, tab)
   } catch (error) {
-    message = error.message
+    message = error.message || unavailable
     failed = true
   }
   try {
@@ -46,7 +46,7 @@ function showToast(message, failed) {
     transform: 'translateX(-50%)',
     zIndex: '2147483647',
     width: 'max-content',
-    maxWidth: 'calc(100vw - 32px)',
+    maxWidth: 'min(34rem, calc(100vw - 32px))',
     pointerEvents: 'none'
   })
   const shadow = host.attachShadow({mode: 'closed'})
@@ -54,18 +54,29 @@ function showToast(message, failed) {
   notice.setAttribute('role', failed ? 'alert' : 'status')
   notice.lang = 'zh-CN'
   Object.assign(notice.style, {
-    padding: '12px 22px',
+    display: 'grid',
+    gap: '4px',
+    padding: '12px 16px',
     borderRadius: '12px',
     boxShadow: '0 6px 24px #0004',
     background: failed ? '#922f2b' : '#076652',
     color: 'white',
-    textAlign: 'center',
-    font: '600 16px/1.5 system-ui, sans-serif'
+    textAlign: 'start',
+    overflowWrap: 'anywhere',
+    font: '400 1rem/1.5 system-ui, sans-serif'
   })
   shadow.append(notice)
   document.documentElement.append(host)
-  notice.textContent = message
-  setTimeout(() => host.remove(), 2000)
+  if (failed) {
+    const heading = document.createElement('strong')
+    heading.textContent = '发送失败'
+    notice.append(heading)
+  }
+  const detail = document.createElement('span')
+  detail.textContent = message
+  notice.append(detail)
+  const duration = failed ? Math.max(8000, message.length * 180) : 4000
+  setTimeout(() => host.remove(), duration)
 }
 
 async function submit(service, payload) {
