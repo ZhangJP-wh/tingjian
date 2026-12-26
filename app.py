@@ -434,6 +434,55 @@ def preview(i,name):
 def download(i,name):
  if name.startswith('.') or (folder(i)/'out'/name).is_symlink():abort(404)
  return send_from_directory(folder(i)/'out',name,as_attachment=True)
+# Translation never occupies the media dispatcher or the library lock.
+from concurrent.futures import ThreadPoolExecutor
+translator=ThreadPoolExecutor(max_workers=1,thread_name_prefix='translation')
+translation_lock=threading.Lock()
+translations={}
+
+def translate_job(key,text):
+ def update(**data):
+  with translation_lock:translations[key]=data
+ try:
+  with sp.Popen([sys.executable,'translation.py'],stdin=sp.PIPE,stdout=sp.PIPE,
+                stderr=sp.DEVNULL,text=True,encoding='utf-8',start_new_session=True) as proc:
+   proc.stdin.write(text)
+   proc.stdin.close()
+   for line in proc.stdout:
+    if not line.startswith('{'):continue
+    data=json.loads(line)
+    if 'text' in data or 'error' in data:
+     update(**data,done=True)
+     return
+    update(msg=data['msg'])
+ except Exception:
+  app.logger.warning('翻译进程异常')
+ update(done=True,error='本地翻译失败，请检查模型和可用内存后重试')
+
+@app.post('/translate')
+def translation():
+ if not request.content_length or request.content_length>8*1024*1024:return '请提供 8 MB 以内的文稿',400
+ text=request.get_data(as_text=True)
+ if not text.strip():return '文稿为空',400
+ key=hashlib.sha256(text.encode()).hexdigest()
+ with translation_lock:
+  job=translations.get(key)
+  if request.args.get('lookup'):return dict(id=key,found=bool(job and not job.get('error')))
+  if not job or job.get('error'):
+   if len(translations)>=16:
+    victim=next((k for k,v in translations.items() if v.get('done')),None)
+    if not victim:return '翻译队列已满，请稍后再试',429
+    del translations[victim]
+   translations[key]=dict(msg='等待翻译')
+   translator.submit(translate_job,key,text)
+  return dict(id=key)
+
+@app.get('/translate/<key>')
+def translation_status(key):
+ with translation_lock:
+  if key not in translations:abort(404)
+  return translations[key]
+
 @app.post('/note')
 def note():
  data=request.get_json()

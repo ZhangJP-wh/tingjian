@@ -119,7 +119,7 @@ article.located{outline:2px solid #13836c;outline-offset:2px}
 <b id="dupHeading"></b><div id="dupTitle"></div><p id="dupInfo"></p>
 <form method="dialog"><button class="primary" value="view" autofocus>查看已有任务</button><button id="dupBrief" value="brief">仅补做总结</button><button id="dupRedo" value="redo">重新处理</button><button value="cancel">取消</button></form>
 </dialog>
-<dialog id="preview" aria-labelledby="head"><div class="row"><b id="head"></b><button onclick="closePreview()">关闭</button></div><div id="draft" role="textbox" aria-label="预览正文，可临时编辑" aria-multiline="true" contenteditable="plaintext-only" spellcheck="false"></div><div class="row tools"><small>可临时编辑后复制或发送，原稿保持不变。</small><button id="copy">复制并打开墨问</button><button id="wordOpen" hidden>打开 Word 原稿</button><button id="save">保存为 TXT</button>
+<dialog id="preview" aria-labelledby="head"><div class="row"><b id="head"></b><button onclick="closePreview()">关闭</button></div><div id="draft" role="textbox" aria-label="预览正文，可临时编辑" aria-multiline="true" contenteditable="plaintext-only" spellcheck="false"></div><div class="row tools"><small id="translationHint" role="status"></small><button id="translate">翻译</button><button id="wordOpen" hidden>打开 Word 原稿</button><button id="save">保存为 TXT</button>
 <details><summary>使用墨问 API 保存私密笔记</summary><input type="password" autocomplete="off" id="key" placeholder="墨问 API Key，仅本次使用"><button id="note">发送当前文字到墨问</button></details></div></dialog>
 <script>
 const $=id=>document.getElementById(id),post=(path,body,headers={})=>fetch(path,{method:'POST',body,headers:{'X-Local':'1',...headers}})
@@ -400,6 +400,7 @@ function resultButtons(c,r){
       title=r.title+' · '+label
       $('head').textContent=title
       if(!preview.open){preview.show();fitWindow()}
+      bindTranslation(key)
       preview.scrollTop=0
       $('draft').scrollTop=0
      }catch{alert('无法读取文档，请检查文件是否还在文库。')}
@@ -512,7 +513,74 @@ async function poll(){
  locateLinkedTask()
  }catch{$('flag').textContent='服务已断开，请双击启动听笺'}
 }
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(title+'\n'+$('draft').innerText);window.open('https://note.mowen.cn/editor','_blank','noopener')}catch{alert('请选中文字后手动复制')}}
+function bindTranslation(kind){
+ const button=$('translate'), hint=$('translationHint'), draft=$('draft')
+ const filename=$('save').dataset.filename
+ const originalTitle=title
+ let source=draft.innerText, translated='', showing=false, version=0
+ const current=n=>preview.open && button.onclick===click && version===n
+ function ready(label='翻译',message='英译中 · 本机后台运行，原稿不变'){
+  button.disabled=false
+  button.textContent=label
+  button.title=message
+  hint.textContent=message
+ }
+ function show(chinese){
+  if(showing)translated=draft.innerText
+  showing=chinese
+  displayDraft(chinese?translated:source,kind)
+  draft.scrollTop=0
+  title=originalTitle+(chinese?' · 中文译文':'')
+  $('head').textContent=title
+  $('save').dataset.filename=chinese?filename.replace(/\.txt$/,' · 中文译文.txt'):filename
+  ready(chinese?'查看原文':'查看译文',chinese?'中文译文 · 可保存为 TXT，Word 原稿不变':'原文 · 译文已就绪')
+ }
+ async function submit(lookup){
+  const n=++version
+  if(!lookup){
+   button.disabled=true
+   button.textContent='等待翻译'
+  }
+  try{
+   const response=await post('/translate'+(lookup?'?lookup=1':''),source)
+   if(!response.ok)throw Error(response.status===404?'请重启听笺服务后重试':await response.text())
+   const job=await response.json()
+   if(!current(n)||(lookup&&!job.found))return
+   button.disabled=true
+   while(current(n)){
+    const result=await fetch('/translate/'+job.id)
+    if(!result.ok)throw Error('翻译记录已失效，请重新翻译')
+    const state=await result.json()
+    if(!current(n))return
+    if(state.error)throw Error(state.error)
+    if(state.done){
+     translated=state.text
+     if(source!==draft.innerText){
+      translated=''
+      return ready('翻译','原文已编辑，请点击翻译更新译文')
+     }
+     if(!lookup)return show(true)
+     return ready('查看译文','中文译文已就绪，原稿不变')
+    }
+    button.textContent=state.msg.startsWith('翻译中')?state.msg:'等待翻译'
+    hint.textContent=button.title=state.msg+' · 关闭详情后仍会继续'
+    await new Promise(resolve=>setTimeout(resolve,1200))
+   }
+  }catch(e){
+   if(current(n)&&(!lookup||button.disabled))ready('翻译',e.message.slice(0,80))
+  }
+ }
+ function click(){
+  if(showing)return show(false)
+  if(translated&&source===draft.innerText)return show(true)
+  source=draft.innerText
+  translated=''
+  submit(false)
+ }
+ button.onclick=click
+ ready()
+ submit(true)
+}
 $('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('draft').innerText]));a.download=$('save').dataset.filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 
 $('note').onclick=async()=>{if(!$('key').value||!confirm('将当前标题和正文发送至墨问并创建笔记？不会自动发布。'))return
