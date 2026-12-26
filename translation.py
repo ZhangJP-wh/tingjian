@@ -1,5 +1,8 @@
 """Offline English to Simplified Chinese, one isolated model process per document."""
 import json
+import hashlib
+import subprocess
+import tempfile
 import os
 import re
 import sys
@@ -7,6 +10,55 @@ from pathlib import Path
 
 HEADER = re.compile(r'^(【\d+:\d\d:\d\d】[ \t]*(?:发言人[ \t]*(?:\d+|待确认))?[ \t]*)')
 ENGLISH = re.compile(r'[a-zA-Z]')
+
+
+def is_english(text):
+    body = '\n'.join(HEADER.sub('', line) for line in text.splitlines())
+    words = re.findall(r"[a-z]+(?:'[a-z]+)?", body.lower())
+    latin = sum(map(len, words))
+    other = sum(c.isalpha() for c in body) - latin
+    common = set("a an the and or if of to in on from for at that this it is are was were has have had be as by with do can not i you he she we they my your our their there it's i'm what how why when will would should could but so about just very all more than today hello thanks thank good morning yes no world".split())
+    return latin >= 4 and latin > 2 * other and bool(common.intersection(words))
+
+
+def saved_path(directory, text):
+    return directory / ('.zh-' + hashlib.sha256(text.encode()).hexdigest())
+
+
+def persist(directory, text, translated):
+    path = saved_path(directory, text)
+    with tempfile.NamedTemporaryFile(dir=directory, prefix='.writing-', delete=False) as tmp:
+        tmp.write(translated.encode())
+    Path(tmp.name).replace(path)
+
+
+def generate_translation(text, report):
+    with subprocess.Popen([sys.executable, str(Path(__file__).resolve())],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, text=True, encoding='utf-8') as proc:
+        proc.stdin.write(text)
+        proc.stdin.close()
+        for line in proc.stdout:
+            if not line.startswith('{'):
+                continue
+            data = json.loads(line)
+            if 'text' in data:
+                return data['text']
+            if 'error' in data:
+                raise ValueError(data['error'])
+            report(data['msg'])
+    raise RuntimeError('翻译进程异常')
+
+
+def auto_translate(directory, text, report):
+    if not is_english(text):
+        return ''
+    try:
+        translated = generate_translation(text, report)
+        persist(directory, text, translated)
+        return ' · 中英对照'
+    except Exception:
+        return ' · 自动翻译未完成，可在详情中重试'
 
 
 def chunks(line, limit=1300):
@@ -38,7 +90,7 @@ def translate(text, ask, report):
             continue
         report(f'翻译中 · {completed * 100 // total}%')
         source = part.strip()
-        result = ask(previous, source).strip()
+        result = ' '.join(ask(previous, source).splitlines()).strip()
         if not result or (len(source) > 180 and len(result) < len(source) * .09):
             raise ValueError('译文可能不完整，请重试')
         output.append(part.replace(source, result, 1))

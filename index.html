@@ -70,6 +70,8 @@ article .copyLink:hover{background:#e5eae8}
 #draft{flex:1 1 0;min-height:120px;overflow:auto;overscroll-behavior:contain;background:var(--card-bg);margin:0 clamp(10px,2vw,28px) clamp(14px,2.2dvh,24px);border:1px solid #c7d9d2;border-radius:var(--card-radius);padding:10px clamp(12px,1.5vw,24px) 36px;
 font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-size:clamp(16px,1.2vw,17px);font-weight:400;color:#303b38;letter-spacing:normal;line-height:1.625;white-space:pre-wrap;overflow-wrap:anywhere;outline-color:#97cdbf}
 #draft>div+div{margin-top:.5em}
+#draft>div+.zh{margin-top:.16em;color:#16594f}
+#draft>.zh+div{margin-top:.95em}
 #draft>.chapter+div{margin-top:.375em}
 #draft>div+.reason{margin-top:.125em;padding-left:1.25em;color:#52635f}
 #draft .reason b{font-weight:500}
@@ -123,7 +125,7 @@ article.located{outline:2px solid #13836c;outline-offset:2px}
 <details><summary>使用墨问 API 保存私密笔记</summary><input type="password" autocomplete="off" id="key" placeholder="墨问 API Key，仅本次使用"><button id="note">发送当前文字到墨问</button></details></div></dialog>
 <script>
 const $=id=>document.getElementById(id),post=(path,body,headers={})=>fetch(path,{method:'POST',body,headers:{'X-Local':'1',...headers}})
-function displayDraft(text,kind){
+function displayDraft(text,kind,translation=null){
  const fragment=document.createDocumentFragment()
  function paragraph(line){
   const block=el(fragment,'div','')
@@ -137,6 +139,24 @@ function displayDraft(text,kind){
    line=line.slice(lead[0].length)
   }
   block.append(line)
+ }
+ if(translation!==null){
+  const chinese=translation.split(/\r?\n/)
+  const lines=text.split(/\r?\n/)
+  const tag=/^【\d+:\d\d:\d\d】\s*(?:发言人\s*(?:\d+|待确认))?\s*/
+  let header=''
+  lines.forEach((line,i)=>{
+   if(!line.trim())return
+   const body=line.replace(tag,'').trim()
+   if(!body){header=line;return}
+   paragraph(header+line)
+   header=''
+   const zh=(chinese[i]||'').replace(tag,'').trim()
+   if(zh&&zh!==body)el(fragment,'div',zh).className='zh'
+  })
+  if(header)paragraph(header)
+  $('draft').replaceChildren(fragment)
+  return
  }
  text=text.replace(/^(【\d+:\d\d:\d\d】[^\S\n]*(?:发言人[^\S\n]*(?:\d+|待确认))?[^\S\n]*)\n(?!【)/gm,'$1')
  for(let line of text.split(/\r?\n/)){
@@ -400,7 +420,7 @@ function resultButtons(c,r){
       title=r.title+' · '+label
       $('head').textContent=title
       if(!preview.open){preview.show();fitWindow()}
-      bindTranslation(key)
+      bindTranslation(key,r.id,text)
       preview.scrollTop=0
       $('draft').scrollTop=0
      }catch{alert('无法读取文档，请检查文件是否还在文库。')}
@@ -513,11 +533,11 @@ async function poll(){
  locateLinkedTask()
  }catch{$('flag').textContent='服务已断开，请双击启动听笺'}
 }
-function bindTranslation(kind){
+function bindTranslation(kind,task,raw){
  const button=$('translate'), hint=$('translationHint'), draft=$('draft')
  const filename=$('save').dataset.filename
  const originalTitle=title
- let source=draft.innerText, translated='', showing=false, version=0
+ let source=draft.innerText, original=source, translated='', showing=false, version=0
  const current=n=>preview.open && button.onclick===click && version===n
  function ready(label='翻译',message='英译中 · 本机后台运行，原稿不变'){
   button.disabled=false
@@ -525,15 +545,15 @@ function bindTranslation(kind){
   button.title=message
   hint.textContent=message
  }
- function show(chinese){
-  if(showing)translated=draft.innerText
-  showing=chinese
-  displayDraft(chinese?translated:source,kind)
+ function show(paired){
+  showing=paired
+  displayDraft(source===original?raw:source,kind,paired?translated:null)
+  if(!paired)source=draft.innerText
   draft.scrollTop=0
-  title=originalTitle+(chinese?' · 中文译文':'')
+  title=originalTitle+(paired?' · 中英对照':'')
   $('head').textContent=title
-  $('save').dataset.filename=chinese?filename.replace(/\.txt$/,' · 中文译文.txt'):filename
-  ready(chinese?'查看原文':'查看译文',chinese?'中文译文 · 可保存为 TXT，Word 原稿不变':'原文 · 译文已就绪')
+  $('save').dataset.filename=paired?filename.replace(/\.txt$/,' · 中英对照.txt'):filename
+  ready(paired?'查看原文':'中英对照',paired?'中英对照 · Word 原稿不变':'原文 · 可切换中英对照')
  }
  async function submit(lookup){
   const n=++version
@@ -542,10 +562,18 @@ function bindTranslation(kind){
    button.textContent='等待翻译'
   }
   try{
-   const response=await post('/translate'+(lookup?'?lookup=1':''),source)
+   const params=new URLSearchParams()
+   if(source===original)params.set('task',task)
+   if(lookup)params.set('lookup','1')
+   const response=await post('/translate?'+params,source===original?raw:source)
    if(!response.ok)throw Error(response.status===404?'请重启听笺服务后重试':await response.text())
    const job=await response.json()
    if(!current(n)||(lookup&&!job.found))return
+   if(job.text){
+    if(source!==draft.innerText)return ready()
+    translated=job.text
+    return show(true)
+   }
    button.disabled=true
    while(current(n)){
     const result=await fetch('/translate/'+job.id)
@@ -559,8 +587,7 @@ function bindTranslation(kind){
       translated=''
       return ready('翻译','原文已编辑，请点击翻译更新译文')
      }
-     if(!lookup)return show(true)
-     return ready('查看译文','中文译文已就绪，原稿不变')
+     return show(true)
     }
     button.textContent=state.msg.startsWith('翻译中')?state.msg:'等待翻译'
     hint.textContent=button.title=state.msg+' · 关闭详情后仍会继续'

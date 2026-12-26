@@ -43,7 +43,8 @@ def publish(d):
   (old/'out').mkdir(exist_ok=True)
   prior=results_in(old/'out')
   for src in (d/'out').iterdir():
-   if src.is_symlink() or not src.is_file() or src.name.startswith('.'):continue
+   if src.is_symlink() or not src.is_file():continue
+   if src.name.startswith('.') and not re.fullmatch(r'\.zh-[a-f0-9]{64}',src.name):continue
    target=old/'out'/src.name
    for kind,name in found.items():
     if name==src.name and kind in prior and Path(prior[kind]).suffix==src.suffix:
@@ -440,31 +441,38 @@ translator=ThreadPoolExecutor(max_workers=1,thread_name_prefix='translation')
 translation_lock=threading.Lock()
 translations={}
 
-def translate_job(key,text):
+from translation import generate_translation, persist, saved_path
+
+def translation_dir(task):
+ d=folder(task)
+ if d.is_symlink() or (d/'out').is_symlink() or not (d/'state').is_file():abort(404)
+ return d/'out'
+
+def translate_job(key,text,task):
  def update(**data):
   with translation_lock:translations[key]=data
  try:
-  with sp.Popen([sys.executable,'translation.py'],stdin=sp.PIPE,stdout=sp.PIPE,
-                stderr=sp.DEVNULL,text=True,encoding='utf-8',start_new_session=True) as proc:
-   proc.stdin.write(text)
-   proc.stdin.close()
-   for line in proc.stdout:
-    if not line.startswith('{'):continue
-    data=json.loads(line)
-    if 'text' in data or 'error' in data:
-     update(**data,done=True)
-     return
-    update(msg=data['msg'])
+  result=generate_translation(text,lambda msg:update(msg=msg))
+  if task:
+   with library_lock():persist(translation_dir(task),text,result)
+  update(done=True,text=result)
+ except ValueError as exc:
+  update(done=True,error=str(exc)[:80])
  except Exception:
-  app.logger.warning('翻译进程异常')
- update(done=True,error='本地翻译失败，请检查模型和可用内存后重试')
+  update(done=True,error='本地翻译或保存失败，请检查任务和模型后重试')
 
 @app.post('/translate')
 def translation():
  if not request.content_length or request.content_length>8*1024*1024:return '请提供 8 MB 以内的文稿',400
  text=request.get_data(as_text=True)
  if not text.strip():return '文稿为空',400
- key=hashlib.sha256(text.encode()).hexdigest()
+ task=request.args.get('task','')
+ key=hashlib.sha256((task+':'+text).encode()).hexdigest()
+ if task:
+  with library_lock():
+   path=saved_path(translation_dir(task),text)
+   if path.is_file() and not path.is_symlink():
+    return dict(id=key,found=True,text=path.read_text())
  with translation_lock:
   job=translations.get(key)
   if request.args.get('lookup'):return dict(id=key,found=bool(job and not job.get('error')))
@@ -474,7 +482,7 @@ def translation():
     if not victim:return '翻译队列已满，请稍后再试',429
     del translations[victim]
    translations[key]=dict(msg='等待翻译')
-   translator.submit(translate_job,key,text)
+   translator.submit(translate_job,key,text,task)
   return dict(id=key)
 
 @app.get('/translate/<key>')

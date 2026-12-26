@@ -16,8 +16,15 @@ def write(name,s):
  p=tmp/'draft'; p.write_text(s);emit(p,name)
 def doc(name,s):
  from reading import document
- document(title,name,s).save(tmp/'doc')
+ word=document(title,name,s)
+ word.save(tmp/'doc')
+ note=''
+ if name=='完整文字稿':
+  from translation import auto_translate
+  text='\n'.join(p.text for p in word.paragraphs[1:])
+  note=auto_translate(out,text,status)
  emit(tmp/'doc',name+'.docx')
+ return note
 def convert(src,*args):
  cmd=[ff,'-v','error','-nostdin','-protocol_whitelist','file,pipe','-format_whitelist','mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,mp3,wav,aiff,flac,ogg,aac,avi,mpeg,mpegts,asf,flv','-i',src,*args]
  phase={tmp/'final.mp4':'正在生成 MP4',tmp/'audio.mp3':'提取 MP3'}.get(args[-1])
@@ -229,7 +236,7 @@ def main():
   if (tmp/'result').is_file():
    s,note=proof_transcript(s)
    origin+=' · '+note
-  status('写入文字稿');doc('完整文字稿',s)
+  status('写入文字稿');origin+=doc('完整文字稿',s)
  if 'brief' in outputs:organize(s)
  return origin+' · 已完成'
 try:

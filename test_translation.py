@@ -36,3 +36,32 @@ class TranslationTests(unittest.TestCase):
             app.translations[first['id']] = dict(error='failed',done=True)
             send('/translate')
             self.assertEqual(submit.call_count, 2)
+
+    def test_language(self):
+        from translation import is_english
+        self.assertTrue(is_english('【00:00:02】 发言人 1\nWe will be back soon.'))
+        self.assertFalse(is_english('我们来聊一聊 AI 和 API 的区别。'))
+        self.assertFalse(is_english('Bonjour tout le monde.'))
+
+    def test_persistent_pairs(self):
+        import tempfile
+        from pathlib import Path
+        from translation import auto_translate
+        text = '【00:00:00】 发言人 1\nHello world.\nWe are here.'
+        result = '【00:00:00】 发言人 1\n你好，世界。\n我们在这里。'
+        with tempfile.TemporaryDirectory() as temp, patch.object(app, 'STORE', Path(temp)):
+            task = 'a'*24
+            directory = Path(temp)/task
+            (directory/'out').mkdir(parents=True)
+            app.save(directory/'state', dict(done=True))
+            with patch('translation.generate_translation', return_value=result):
+                self.assertIn('中英对照',auto_translate(directory/'out', text, print))
+            def lookup(body):
+                return app.app.test_client().post('/translate?lookup=1&task='+task,
+                    base_url='http://'+app.host, headers={'X-Local':'1'},data=body).json
+            with patch.dict(app.translations, clear=True):
+                self.assertEqual(lookup(text)['text'], result)
+                self.assertFalse(lookup(text+' More.')['found'])
+                with patch('translation.generate_translation', side_effect=RuntimeError):
+                    self.assertIn('重试',auto_translate(directory/'out', text, print))
+                self.assertEqual(lookup(text)['text'],result)
