@@ -30,7 +30,7 @@ class ChromeSubmitTests(unittest.TestCase):
         response = self.send(**payload)
         self.assertEqual(response.status_code, 200)
         args = a.read(self.store / response.json['id'] / 'temp' / 'args')
-        self.assertEqual(args, dict(url=video, mode='outputs', ai='full,brief', browser=''))
+        self.assertEqual(args, dict(url=video, mode='outputs', ai='full', browser=''))
         repeat = self.send(urls=[video + '&t=3'])
         self.assertEqual(repeat.status_code, 409)
         self.assertEqual(repeat.json['id'], response.json['id'])

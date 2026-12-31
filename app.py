@@ -242,7 +242,7 @@ def chrome_submit():
    return dict(message='页面上有多个可处理的视频，请在要处理的视频上右键，或打开它的原页面后再提交。'),422
   url=next(iter(works.values()),None)
  if not url:return dict(code='no_work',message='没有找到听笺支持的作品链接。请打开视频的原页面再试。'),422
- result=submit_task(dict(url=url,mode='outputs',ai='full,brief'))
+ result=submit_task(dict(url=url,mode='outputs',ai='full'))
  if isinstance(result,tuple) and isinstance(result[0],str):
   return dict(message=result[0]),result[1]
  return result

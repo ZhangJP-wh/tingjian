@@ -6,7 +6,7 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: menuId,
-      title: '发送给听笺 · 文字稿和 AI 总结',
+      title: '发送给听笺 · 完整文字稿',
       contexts: ['all'],
       documentUrlPatterns: ['http://*/*', 'https://*/*']
     })
