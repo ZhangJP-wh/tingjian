@@ -19,7 +19,7 @@ class DuplicateTests(unittest.TestCase):
         self.addCleanup(mocks.stop)
         self.client=a.app.test_client()
 
-    def post(self,path='/submit',url=URL,ai='full',replace='',data=None,name=''):
+    def post(self,path='/submit',url=URL,ai='mp4',replace='',data=None,name=''):
         headers={'X-Local':'1','X-Replace':replace}
         return self.client.post(path,base_url='http://'+a.host,headers=headers,data=data,
             query_string=dict(url=url,mode='outputs',ai=ai,name=name))
@@ -34,6 +34,13 @@ class DuplicateTests(unittest.TestCase):
         self.assertNotEqual(media_key(URL),media_key(URL+'&p=2'))
         self.assertEqual(media_key('https://youtu.be/abc?t=1'),media_key('https://youtube.com/watch?v=abc'))
 
+    def test_media_only(self):
+        self.assertEqual(self.post(ai='full').status_code,400)
+        self.assertEqual(self.post(ai='brief').status_code,400)
+        self.assertEqual(self.post('/chrome-submit').status_code,404)
+        self.assertEqual(self.post(ai='mp3').status_code,200)
+        self.assertTrue(a.library()['rows'][0]['mediaOnly'])
+
     def test_local(self):
         def upload(name,data):
             return self.post(url='',name=name,data=data)
@@ -45,23 +52,20 @@ class DuplicateTests(unittest.TestCase):
         i=self.post().json['id']
         old=self.root/i
         self.assertTrue(self.post(replace=i).json['busy'])
-        full=old/'out'/'1·文字稿·旧.docx'
+        full=old/'out'/'1·视频·旧.mp4'
         full.write_bytes(b'old')
         self.finish(old)
-        info=self.post(url=URL.split('?')[0],ai='brief,full')
+        info=self.post(url=URL.split('?')[0],ai='mp3,mp4')
         self.assertEqual(info.status_code,409)
-        self.assertTrue(info.json['canBrief'])
-        self.assertEqual(self.post('/add/'+i+'/brief').status_code,200)
-        self.assertTrue(full.samefile(old/'temp'/'source'))
+        self.assertEqual(self.post('/add/'+i+'/brief').status_code,400)
         brief=old/'out'/'1·总结·旧.docx'
         brief.write_bytes(b'brief')
-        self.finish(old)
         for action in ('stop','error','missing','restart','success'):
             new=self.root/self.post(replace=i).json['id']
             self.assertEqual(len(a.library()['rows']),1)
             self.assertTrue(self.post().json['busy'])
             self.assertEqual(self.post('/delete/'+i).status_code,409)
-            if action!='missing':(new/'out'/'1·文字稿·新.docx').write_bytes(b'new')
+            if action!='missing':(new/'out'/'1·视频·新.mp4').write_bytes(b'new')
             if action=='stop':self.post('/stop/'+new.name)
             elif action=='restart':
                 (new/'log').touch()

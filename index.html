@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>听笺 · 本地影音工作台</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>音视频下载</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="/download.svg">
 <style>
 *{box-sizing:border-box}:root{--page-bg:#f5f6f2;--card-bg:white;--card-radius:20px}body{margin:0;background:var(--page-bg);color:#1b3432;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{--content-width:664px;--gutter:clamp(14px,3vw,44px);max-width:var(--content-width);margin:0 var(--gutter);padding-bottom:60px}.row,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}strong{font-size:21px;letter-spacing:2px}small,p{color:#617572;font-size:13px}p{margin:0 0 17px}section,article,dialog,#preview .tools{background:var(--card-bg);border-radius:var(--card-radius);padding:clamp(16px,3vw,30px);border:1px solid #dce4de;box-shadow:0 6px 24px #13352706}button,input,select,a{font:inherit;color:inherit}button,a,select{cursor:pointer;border:1px solid #dbe4df;background:white;border-radius:10px;padding:8px 13px;text-decoration:none}button:hover,a:hover{background:#edf6f3}button:disabled{opacity:.55}nav{display:flex;padding:4px;background:#f1f4f1;border-radius:12px;width:fit-content}nav button{border:0;background:none;font-weight:500;padding:7px 19px}nav .on{background:white;color:#006652;box-shadow:0 2px 6px #3452}#drop{display:block;text-align:center;background:#f6fbf9;padding:26px 6px;border:1.5px dashed #9dbfb4;border-radius:14px;margin:18px 0;cursor:pointer;overflow-wrap:anywhere}svg{display:block;margin:auto auto 8px}input[type=text],input[type=password]{width:100%;padding:13px;border:1px solid #ccd8d4;border-radius:10px;margin:12px 0}select{max-width:100%;font-size:14px}summary{cursor:pointer;margin:16px 0 0;color:#43635f}h3{font-size:15px;margin:20px 0 10px}.chips{display:flex;flex-wrap:wrap;gap:9px}.chips label{padding:7px 12px;background:#f6f7f5;border-radius:9px;cursor:pointer;font-size:14px}.chips label:has(:checked){color:#08644d;background:#dbf2ea}input{accent-color:#076552}.bar{border-top:1px solid #e5ebe7;margin-top:23px;padding-top:19px}.primary{background:#086a58;color:white;font-weight:600;padding:11px 24px;border:none}.primary:hover{background:#075345}h2{font-size:19px;margin:30px 0 12px}section,article{padding:clamp(16px,3vw,20px)}
@@ -15,17 +15,7 @@ header strong{display:flex;align-items:center;gap:10px}
  .intro{grid-column:1/-1;border:0;padding:0}
 }
 #empty{text-align:center;padding:20px;border:1px dashed #cdd9d4;border-radius:14px}
-#methods{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 6px}#methods button{flex:auto;font-size:14px;padding:10px 8px}#methods [aria-pressed=true]{background:#086a58;color:white}#hint{display:block;margin-bottom:12px}article .remove{color:#ab412c}#quality{font-size:13px}#preview{background:var(--page-bg);position:fixed;z-index:10;margin:0 0 0 auto;inset:0;width:var(--preview-width);max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;padding:0;overflow:auto}#preview[open]{display:flex;flex-direction:column}#head{flex:1;overflow-wrap:anywhere}#preview::backdrop{background:#102e3033}@keyframes slide{from{transform:translateX(100%)}to{transform:translateX(0)}}@media(prefers-reduced-motion:reduce){#preview[open]{animation:none}}article .view{color:#076552;background:#eff9f5}#edit{position:relative;margin-top:16px;border:1px solid #ccd8d4;border-radius:10px;background:white;cursor:text}
-#edit:focus-within{border-color:#086a58;box-shadow:0 0 0 3px #086a5815}
-#edit #words{display:block;margin:0;padding:13px;border:0;outline:none;background:transparent}
-#words,#measureWords,#wordHint{font:inherit;white-space:pre}
-#measureWords,#wordHint{position:absolute;top:13px;left:13px;pointer-events:none;user-select:none}
-#measureWords{visibility:hidden;width:max-content;position:fixed;left:0;top:0;transform:translateX(-100%)}
-#wordHint{color:#9da6a5;font-size:14px;line-height:24.75px}
-
-#wordHint{max-width:calc(100% - 24px);width:max-content;white-space:normal;overflow-wrap:anywhere}
-#edit.wrapHint #wordHint{position:relative;display:block;top:auto;padding-bottom:9px}
-
+#methods{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 6px}#methods button{flex:auto;font-size:14px;padding:10px 8px}#methods [aria-pressed=true]{background:#086a58;color:white}#hint{display:block;margin-bottom:12px}article .remove{color:#ab412c}#quality{font-size:13px}#preview{background:var(--page-bg);position:fixed;z-index:10;margin:0 0 0 auto;inset:0;width:var(--preview-width);max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;padding:0;overflow:auto}#preview[open]{display:flex;flex-direction:column}#head{flex:1;overflow-wrap:anywhere}#preview::backdrop{background:#102e3033}@keyframes slide{from{transform:translateX(100%)}to{transform:translateX(0)}}@media(prefers-reduced-motion:reduce){#preview[open]{animation:none}}article .view{color:#076552;background:#eff9f5}
 article .result{background:linear-gradient(to right,#dbf2ea var(--fill),#f5f7f5 var(--fill));color:#1b3432;white-space:nowrap}
 article .result.ready,article .result.busy{color:#08644d;border-color:#c7e7db;opacity:1}
 article .result.busy{cursor:progress}
@@ -97,30 +87,21 @@ main.compact{--gutter:14px}
 #duplicate button{font-size:14px;padding:8px 12px}
 article.located{outline:2px solid #13836c;outline-offset:2px}
 </style>
-<main><header><strong><img src="/download.svg" width="32" height="32" alt="">听笺</strong>
-<div class="intro"><h1>从影音到文字稿<a hidden id="compactWindow" href="?compact" target="tingjianCompact">紧凑窗口 ↗</a></h1><p>在这台 Mac 上转录、整理，导出 Word 文档。</p></div>
-<small id="flag">检查本地模型…</small></header>
+<main><header><strong><img src="/download.svg" width="32" height="32" alt="">音视频下载</strong>
+<div class="intro"><h1>下载与转换<a hidden id="compactWindow" href="?compact" target="mediaDownloadCompact">紧凑窗口 ↗</a></h1><p>保存 MP4 视频或提取 MP3 音频。</p></div>
+<small id="flag">连接中…</small></header>
 <section><nav><button class="on" id="web">视频链接</button><button id="local">本地文件</button></nav>
-<label hidden id="drop"><input hidden type="file" id="file"><svg width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="#13816b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v6h22v-6M16 20V5m-7 7 7-7 7 7"/></svg><b id="label">点击选择文件，或拖到这里</b><br><small>视频、音频、SRT、VTT、ASS 或 TXT</small></label>
+<label hidden id="drop"><input hidden type="file" id="file" accept="video/*,audio/*"><svg width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="#13816b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v6h22v-6M16 20V5m-7 7 7-7 7 7"/></svg><b id="label">点击选择文件，或拖到这里</b><br><small>视频或音频文件</small></label>
 <div id="link"><input type="text" id="url" aria-label="视频或播客分享链接" placeholder="粘贴链接 · YouTube、哔哩哔哩、小宇宙、X、抖音、小红书、视频号、TikTok"><p id="platform">可粘贴包含链接的分享文字，部分平台仅支持公开作品</p></div>
 <div class="row"><b>你想得到什么？ <small>可多选</small></b><select id="quality" aria-label="视频画质"><option value="">最佳画质</option><option value="1080">最高 1080p</option><option value="720">最高 720p</option></select></div>
 <div id="chips" class="chips" style="margin:14px 0">
-<label><input type="checkbox" value="full" checked> 完整文字稿</label>
-<label><input type="checkbox" value="brief"> AI 总结+核心观点</label>
-<label><input type="checkbox" value="mp4" id="mp4"> MP4 视频</label>
+<label><input type="checkbox" value="mp4" id="mp4" checked> MP4 视频</label>
 <label><input type="checkbox" value="mp3" id="mp3"> MP3 音频</label></div>
-<small id="hint">优先使用现成字幕。千问转录的完整文字稿会自动忠实校对，并保留识别原稿。</small>
-<label id="fastOption" style="display:block;margin-top:6px;font-size:13px;color:#43635f"><input type="checkbox" id="fastSubtitles"> 有平台字幕时直接提取，保留时间戳，不区分发言人</label>
-<div id="edit">
-<input id="words" type="text" placeholder=" " maxlength="400" autocomplete="off" aria-label="识别提示词（可选），人名、专业术语用逗号分隔">
-<span id="measureWords" aria-hidden="true"></span>
-<span id="wordHint" aria-hidden="true">识别提示词（可选） · 人名、专业术语，用逗号分隔</span>
-</div>
-<div class="bar"><small id="info">保留文字稿 · 不上传本地文件</small><button class="primary" id="go">开始处理　→</button></div><div id="err" role="alert"></div></section>
+<div class="bar"><small id="info">仅处理有权保存的内容</small><button class="primary" id="go">开始处理　→</button></div><div id="err" role="alert"></div></section>
 <h2>任务列表</h2><div id="list"></div></main>
 <dialog id="duplicate" aria-labelledby="dupHeading" aria-describedby="dupInfo">
 <b id="dupHeading"></b><div id="dupTitle"></div><p id="dupInfo"></p>
-<form method="dialog"><button class="primary" value="view" autofocus>查看已有任务</button><button id="dupBrief" value="brief">仅补做总结</button><button id="dupRedo" value="redo">重新处理</button><button value="cancel">取消</button></form>
+<form method="dialog"><button class="primary" value="view" autofocus>查看已有任务</button><button id="dupRedo" value="redo">重新处理</button><button value="cancel">取消</button></form>
 </dialog>
 <dialog id="preview" aria-labelledby="head"><div class="row"><b id="head"></b><button onclick="closePreview()">关闭</button></div><div id="draft" role="textbox" aria-label="预览正文，可临时编辑" aria-multiline="true" contenteditable="plaintext-only" spellcheck="false"></div><div class="row tools"><small id="translationHint" role="status"></small><button id="translate">翻译</button><button id="wordOpen" hidden>打开 Word 原稿</button><button id="save">保存为 TXT</button>
 <details><summary>使用墨问 API 保存私密笔记</summary><input type="password" autocomplete="off" id="key" placeholder="墨问 API Key，仅本次使用"><button id="note">发送当前文字到墨问</button></details></div></dialog>
@@ -205,7 +186,7 @@ compactLink.onclick=event=>{
  event.preventDefault()
  const height=Math.min(innerHeight,screen.availHeight-90)
  const child=window.open(compactLink.href,compactLink.target,'popup,width='+compactWidth+',height='+height)
- if(!child)alert('请允许听笺打开弹出式窗口')
+ if(!child)alert('请允许音视频下载打开弹出式窗口')
 }
 window.addEventListener('pageshow',fitWindow)
 let resizeTimer
@@ -236,32 +217,24 @@ document.addEventListener('click',event=>{
 document.addEventListener('keydown',event=>{
  if(preview.open&&event.key==='Escape'&&!event.isComposing&&!event.defaultPrevented)closePreview()
 })
-const words=$('words'),guide=$('wordHint'),measure=$('measureWords')
-function alignGuide(){
- const value=words.value
- const pos=document.activeElement===words?(words.selectionDirection==='backward'?words.selectionStart:words.selectionEnd):value.length
- measure.textContent=value.slice(0,pos)
- const x=13+measure.getBoundingClientRect().width-words.scrollLeft+(value?8:0)
- const limit=words.clientWidth-guide.offsetWidth-12
- $('edit').classList.toggle('wrapHint',guide.offsetHeight>26||pos<value.length||x>limit||x<10)
- guide.style.left=Math.max(12,Math.min(x,limit))+'px'
-}
-for(const event of ['input','scroll','focus','blur','keyup','click','compositionend','select'])words.addEventListener(event,alignGuide)
-document.addEventListener('selectionchange',()=>{if(document.activeElement===words)alignGuide()})
-new ResizeObserver(alignGuide).observe(words)
-$('edit').onclick=e=>{if(e.target!==words)words.focus()}
-alignGuide()
 if(location.port==='18765')$('platform').textContent='前台模式 · 任务完成前请保持终端窗口打开'
 let online=true,f,last='',title=''
 $('chips').onchange=config
+let priorChoice
 function config(){
- let text=!online&&f&&/\.(txt|ass|srt|vtt)$/i.test(f.name)
- $('mp4').disabled=(online&&siteName(shareUrl())==='小宇宙')||!!text||!!(!online&&f&&f.type.startsWith('audio/'))
- $('mp3').disabled=!!text
- $('quality').hidden=!online||$('mp4').disabled||!$('mp4').checked
- $('fastOption').hidden=!online||$('mp4').checked||$('mp3').checked
+ const audioOnly=online?siteName(shareUrl())==='小宇宙':!!f&&(f.type.startsWith('audio/')||/\.(mp3|m4a|wav|flac|aac|ogg|opus)$/i.test(f.name))
+ if(audioOnly&&!priorChoice){
+  priorChoice=[$('mp4').checked,$('mp3').checked]
+  $('mp4').checked=false
+  $('mp3').checked=true
+ }else if(!audioOnly&&priorChoice){
+  [$('mp4').checked,$('mp3').checked]=priorChoice
+  priorChoice=null
+ }
+ $('mp4').disabled=audioOnly
+ $('quality').hidden=!online||!$('mp4').checked
  $('go').disabled=!document.querySelector('#chips input:checked:enabled')
- $('info').textContent=text?'直接整理导入的文字':online?'仅处理有权保存的内容':'文件仅在本机处理'
+ $('info').textContent=online?'仅处理有权保存的内容':'文件仅在本机处理'
 }
 function tab(x){
  online=x;$('drop').hidden=x;$('link').hidden=!x
@@ -294,13 +267,14 @@ $('url').oninput=()=>{
   return
  }
  const site=siteName(u)
- $('platform').textContent=site==='小宇宙'?'小宇宙 · 请使用单集链接，可生成文字稿、总结和 MP3':site==='视频号'?'视频号 · 尝试读取公开网页，微信内专用链接请改用本地文件':site||'请粘贴支持的平台链接'
+ $('platform').textContent=site==='小宇宙'?'小宇宙 · 请使用单集链接，仅支持 MP3':site==='视频号'?'视频号 · 尝试读取公开网页，微信内专用链接请改用本地文件':site||'请粘贴支持的平台链接'
 }
 function pick(v){if(v){f=v;$('label').textContent=f.name;config()}}
 $('file').onchange=e=>pick(e.target.files[0]);$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();pick(e.dataTransfer.files[0])}
 function isYT(u){try{return /(^|\.)(youtube\.com|youtu\.be)$/.test(new URL(u.match(/https?:\/\/[^\s]+/)[0]).hostname)}catch{return false}}
 const browserNames={chrome:'Chrome',safari:'Safari',firefox:'Firefox',edge:'Edge','':'匿名'}
-const preference='tingjian.youtube.browser'
+const preference='mediaDownload.youtube.browser'
+if(localStorage.getItem(preference)===null&&localStorage.getItem('tingjian.youtube.browser')!==null)localStorage.setItem(preference,localStorage.getItem('tingjian.youtube.browser'))
 function browserFor(url){
  if(!isYT(url))return ''
  const choice=localStorage.getItem(preference)
@@ -318,9 +292,7 @@ function askDuplicate(info){
  const names={full:'完整文字稿',brief:'AI 总结',mp4:'MP4 视频',mp3:'MP3 音频'}
  $('dupInfo').textContent=info.busy?'无需重复添加，可查看当前进度。':
   (info.results.length?'已有'+info.results.map(k=>names[k]).join('、')+'。':'')+
-  (info.canBrief?'仅补做总结会直接使用已有文字稿。':'')+
   '重新处理成功后会替换本次勾选的成果，其他成果保留。'
- $('dupBrief').hidden=!info.canBrief
  $('dupRedo').hidden=info.busy
  dialog.returnValue=''
  return new Promise(resolve=>{
@@ -332,7 +304,7 @@ $('go').onclick=async()=>{
  const u=shareUrl()
  if($('go').disabled)return
  if(online?!u:!f)return $('err').textContent=online?'请填写链接':'请先选择文件'
- let args=new URLSearchParams({url:online?u:'',name:online?'':f.name,mode:'outputs',fast_subtitles:online&&!$('fastOption').hidden&&$('fastSubtitles').checked?'1':'',quality:$('quality').value,words:$('words').value,ai:[...document.querySelectorAll('#chips input:checked:enabled')].map(e=>e.value).join(',')})
+ let args=new URLSearchParams({url:online?u:'',name:online?'':f.name,mode:'outputs',quality:$('quality').value,ai:[...document.querySelectorAll('#chips input:checked:enabled')].map(e=>e.value).join(',')})
  $('go').disabled=true;$('err').textContent='正在提交至本机…'
  const submittedLink=online?$('url').value:null
  try{
@@ -351,9 +323,9 @@ $('go').onclick=async()=>{
     setTimeout(()=>card.classList.remove('located'),3000)
     return
    }
-   if(choice!=='redo'&&choice!=='brief')return
+   if(choice!=='redo')return
    $('err').textContent='正在提交至本机…'
-   r=choice==='brief'?await post('/add/'+info.id+'/brief'):await post('/submit?'+args,body,{...headers,'X-Replace':info.id})
+   r=await post('/submit?'+args,body,{...headers,'X-Replace':info.id})
   }
   if(r.status===409)return $('err').textContent='任务状态已变化，请刷新任务列表后重试'
   if(r.ok && submittedLink===$('url').value){
@@ -388,8 +360,9 @@ async function supplement(btn,r,key){
 }
 function resultButtons(c,r){
  const results=r.results||{}
- for(const option of document.querySelectorAll('#chips input')){
-  const key=option.value,label=option.parentElement.textContent.trim()
+ const labels={full:'完整文字稿',brief:'AI 总结+核心观点',mp4:'MP4 视频',mp3:'MP3 音频'}
+ for(const [key,label] of Object.entries(labels)){
+  if(r.mediaOnly&&['full','brief'].includes(key)&&!results[key])continue
   const name=results[key],percent=name?100:Math.min(99,r.progress?.[key]||0)
   const btn=el(c,'button',label)
   btn.className='result'+(name?' ready':percent?' busy':'')
@@ -431,6 +404,8 @@ function resultButtons(c,r){
     btn.title='下载'+name
     btn.onclick=()=>{const a=document.createElement('a');a.href=path;a.download=name;a.click()}
    }
+  }else if(key==='full'||key==='brief'){
+   btn.disabled=true;btn.title='此任务没有保存该成果'
   }else{
    btn.disabled=!r.done||!r.needFile
    btn.title=percent?'处理进度约 '+percent+'%':!r.done?'当前任务结束后可补做':r.needFile?.includes(key)?'选择本地原文件补做':'点击补做'+label
@@ -453,7 +428,7 @@ function locateLinkedTask(){
 addEventListener('hashchange',locateLinkedTask)
 async function poll(){
  try{let data=await (await fetch('/list')).json()
- $('flag').textContent=data.models.every(Boolean)?'●　千问 · 本机就绪':'模型准备中 · '+data.models.filter(Boolean).length+' / 2'
+ $('flag').textContent='●　本机就绪'
  let l=$('list'),now=JSON.stringify(data.rows);if(now==last)return;last=now;l.replaceChildren()
  if(!data.rows.length)el(l,'p','暂无任务，处理后的文件会保存在这里。').id='empty'
  for(let r of data.rows){
@@ -489,7 +464,7 @@ async function poll(){
   }
   const del=el(c,'button','删除');del.className='remove'
   del.onclick=async()=>{
-   if(!confirm('永久删除「'+r.title+'」的任务记录及该任务在听笺文库中的全部文件？\n'+r.files.join('、')+'\n不影响导入的原文件或浏览器另存的副本。'))return
+   if(!confirm('永久删除「'+r.title+'」的任务记录及该任务在任务目录中的全部文件？\n'+r.files.join('、')+'\n不影响导入的原文件或浏览器另存的副本。'))return
    del.disabled=true
    try{const res=await post('/delete/'+r.id);if(!res.ok)alert('删除失败，请确认任务已结束。');await poll()}catch{alert('连接中断，请刷新查看。')}finally{del.disabled=false}
   }
@@ -502,7 +477,7 @@ async function poll(){
   if(isYT(a.url))btn.textContent+=' · '+browserNames[browserFor(a.url)]
   if(isYT(a.url)){
    if(location.port==='8765'&&/会话目录|会话数据库/.test(r.msg)){
-    el(c,'small','双击「听笺前台.command」并保持终端打开，然后在这里重试。')
+    el(c,'small','双击「音视频下载前台.command」并保持终端打开，然后在这里重试。')
     const fg=el(c,'a','打开前台页面 ↗')
     fg.href='http://127.0.0.1:18765/'
     fg.target='_blank'
@@ -533,83 +508,33 @@ async function poll(){
  }
  }
  locateLinkedTask()
- }catch{$('flag').textContent='服务已断开，请双击启动听笺'}
+ }catch{$('flag').textContent='服务已断开，请双击启动音视频下载'}
 }
 function bindTranslation(kind,task,raw){
  const button=$('translate'), hint=$('translationHint'), draft=$('draft')
  const filename=$('save').dataset.filename
  const originalTitle=title
- let source=draft.innerText, original=source, translated='', showing=false, version=0
- const current=n=>preview.open && button.onclick===click && version===n
- function ready(label='翻译',message='英译中 · 本机后台运行，原稿不变'){
-  button.disabled=false
-  button.textContent=label
-  button.title=message
-  hint.textContent=message
- }
- function show(paired){
-  showing=paired
-  displayDraft(source===original?raw:source,kind,paired?translated:null)
-  if(!paired)source=draft.innerText
-  draft.scrollTop=0
-  title=originalTitle+(paired?' · 中英对照':'')
-  $('head').textContent=title
-  $('save').dataset.filename=paired?filename.replace(/\.txt$/,' · 中英对照.txt'):filename
-  ready(paired?'查看原文':'中英对照',paired?'中英对照 · Word 原稿不变':'原文 · 可切换中英对照')
- }
- async function submit(lookup){
-  const n=++version
-  if(!lookup){
-   button.disabled=true
-   button.textContent='等待翻译'
+ let paired=true
+ button.hidden=true
+ hint.textContent='可临时编辑或保存为 TXT，原稿保持不变。'
+ const initial=draft.innerText
+ const request=previewRequest
+ post('/translate?lookup=1&task='+task,raw).then(res=>res.json()).then(job=>{
+  if(!job.text||request!==previewRequest||draft.innerText!==initial)return
+  function render(){
+   displayDraft(raw,kind,paired?job.text:null)
+   title=originalTitle+(paired?' · 中英对照':'')
+   $('head').textContent=title
+   $('save').dataset.filename=paired?filename.replace(/\.txt$/,' · 中英对照.txt'):filename
+   button.textContent=paired?'查看原文':'中英对照'
+   hint.textContent=paired?'中英对照 · Word 原稿不变':'原文 · 可切换中英对照'
   }
-  try{
-   const params=new URLSearchParams()
-   if(source===original)params.set('task',task)
-   if(lookup)params.set('lookup','1')
-   const response=await post('/translate?'+params,source===original?raw:source)
-   if(!response.ok)throw Error(response.status===404?'请重启听笺服务后重试':await response.text())
-   const job=await response.json()
-   if(!current(n)||(lookup&&!job.found))return
-   if(job.text){
-    if(source!==draft.innerText)return ready()
-    translated=job.text
-    return show(true)
-   }
-   button.disabled=true
-   while(current(n)){
-    const result=await fetch('/translate/'+job.id)
-    if(!result.ok)throw Error('翻译记录已失效，请重新翻译')
-    const state=await result.json()
-    if(!current(n))return
-    if(state.error)throw Error(state.error)
-    if(state.done){
-     translated=state.text
-     if(source!==draft.innerText){
-      translated=''
-      return ready('翻译','原文已编辑，请点击翻译更新译文')
-     }
-     return show(true)
-    }
-    button.textContent=state.msg.startsWith('翻译中')?state.msg:'等待翻译'
-    hint.textContent=button.title=state.msg+' · 关闭详情后仍会继续'
-    await new Promise(resolve=>setTimeout(resolve,1200))
-   }
-  }catch(e){
-   if(current(n)&&(!lookup||button.disabled))ready('翻译',e.message.slice(0,80))
-  }
- }
- function click(){
-  if(showing)return show(false)
-  if(translated&&source===draft.innerText)return show(true)
-  source=draft.innerText
-  translated=''
-  submit(false)
- }
- button.onclick=click
- ready()
- submit(true)
+  button.hidden=false
+  button.onclick=()=>{paired=!paired;render()}
+  render()
+ }).catch(()=>{})
 }
+
 $('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('draft').innerText]));a.download=$('save').dataset.filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 
 $('note').onclick=async()=>{if(!$('key').value||!confirm('将当前标题和正文发送至墨问并创建笔记？不会自动发布。'))return

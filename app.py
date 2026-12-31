@@ -1,7 +1,7 @@
 from filenames import numbered
 from pathlib import Path
 import sys,os,json,re,subprocess as sp,secrets,shutil,threading,signal,queue,time
-from platforms import platform, media_key, browser_work
+from platforms import platform, media_key
 import hashlib
 from flask import Flask,request,abort,send_from_directory,send_file
 import requests
@@ -10,13 +10,14 @@ import fcntl
 from contextlib import contextmanager
 ROOT=Path(__file__).resolve().parent
 os.chdir(ROOT)
-STORE=ROOT/'outputs'/'听笺文库'
+STORE=ROOT/'outputs'/'音视频下载'
+legacy=STORE.parent/'听笺文库'
+if legacy.is_dir():STORE=legacy  # Preserve existing file paths and Finder links.
 STORE.mkdir(parents=True,exist_ok=True)
 app=Flask(__name__,static_folder=None)
 foreground=__name__=='__main__' and sys.argv[1:]==['--foreground']
 port=18765 if foreground else 8765
 host=f'127.0.0.1:{port}'
-CHROME_ORIGIN='chrome-extension://dhfoalbaaloibdaldhekjihdlflahaao'
 # Keep unfinished jobs separate so restarting either service cannot erase the other's work.
 pending=STORE.parent/'.foreground' if foreground else STORE
 pending.mkdir(mode=0o700,exist_ok=True)
@@ -125,9 +126,6 @@ def dispatch():
 @app.before_request
 def guard():
  if request.host!=host:abort(403)
- if request.endpoint=='chrome_submit' and request.method=='POST':
-  if request.headers.get('Origin')!=CHROME_ORIGIN or request.headers.get('X-Tingjian-Chrome')!='1':abort(403)
-  return
  if request.headers.get('Sec-Fetch-Site')=='cross-site':abort(403)
  if request.method=='POST' and (request.headers.get('X-Local')!='1' or request.headers.get('Origin','http://'+host)!='http://'+host):abort(403)
 @app.after_request
@@ -205,6 +203,7 @@ def library():
  for d in current_states():
   if d.parent.name in hidden:continue
   a=read(d)
+  a['mediaOnly']=(d.parent/'media-only').exists()
   spec=d.parent/'retry'
   if (d.parent/'replace').exists():a['msg']='重新处理 · '+a['msg']
   if spec.is_file():
@@ -222,31 +221,9 @@ def library():
     a['requirements']+=' · '+(quality+'p' if quality else '最佳画质')
   a['sourceUrl']=args['url'] if spec.is_file() else ''
   a['needFile']=[k for k in KINDS if not a['sourceUrl'] and not source_for(k,a['results'])]
-  if a.get('error') and spec.is_file():a['retry']=args
+  if a.get('error') and spec.is_file() and set(args.get('ai','').split(','))<={'mp4','mp3'}:a['retry']=args
   rows.append(dict(serial=read(d.parent/'serial'),canStop=d.parent.parent==pending,id=d.parent.name,title=(d.parent/'title').read_text(),files=files,**a))
- return dict(rows=sorted(rows,key=lambda r:r["serial"],reverse=True),models=[(ROOT/'models'/k/'model.safetensors').exists() for k in ['asr','lm']])
-@app.post('/chrome-submit')
-def chrome_submit():
- if not request.is_json:return dict(message='无效的 Chrome 提交'),415
- request.max_content_length=1024*1024
- data=request.get_json(silent=True)
- if not isinstance(data,dict):return dict(message='无效的 Chrome 提交'),400
- candidates=data.get('urls',[])
- embedded=data.get('embedded',[])
- if not isinstance(candidates,list) or not isinstance(embedded,list):
-  return dict(message='无效的 Chrome 提交'),400
- url=next((work for raw in candidates[:5] if (work:=browser_work(raw))),None)
- if not url:
-  works={media_key(work):work for raw in embedded[:100] if (work:=browser_work(raw))}
-  if len(works)>1:
-   return dict(message='页面上有多个可处理的视频，请在要处理的视频上右键，或打开它的原页面后再提交。'),422
-  url=next(iter(works.values()),None)
- if not url:return dict(code='no_work',message='没有找到听笺支持的作品链接。请打开视频的原页面再试。'),422
- result=submit_task(dict(url=url,mode='outputs',ai='full'))
- if isinstance(result,tuple) and isinstance(result[0],str):
-  return dict(message=result[0]),result[1]
- return result
-
+ return dict(rows=sorted(rows,key=lambda r:r["serial"],reverse=True))
 @app.post('/start')
 @app.post('/submit')
 def start():
@@ -258,17 +235,21 @@ def start():
  return submit_task(args,auth,request.headers.get('X-Replace'))
 
 def submit_task(args,auth='',confirmed=None):
+ args.setdefault('ai','mp4')
+ args.setdefault('mode','outputs')
+ if args['mode']!='outputs' or not set(args['ai'].split(','))<={'mp4','mp3'}:return '请选择 MP4 或 MP3',400
  url=args.get('url','').strip()
  name=Path(args.get('name','')).name
  if url:
   if not platform(url):return '请粘贴受支持平台的公开作品链接',400
-  if platform(url)=='小宇宙' and 'mp4' in args.get('ai','').split(','):return '小宇宙音频单集不含 MP4 视频，请选择音频或文字成果。',400
+  if platform(url)=='小宇宙' and 'mp4' in args.get('ai','').split(','):return '小宇宙音频单集不含 MP4 视频，请选择MP3 音频。',400
  elif not name or not request.content_length:return '请选择非空文件',400
  if (request.content_length or 0)+2**30>shutil.disk_usage(ROOT).free:return '磁盘空间不足',400
  d=pending/(time.strftime('%Y%m%d%H%M%S')+secrets.token_hex(5))
  d.mkdir(mode=0o700)
  (d/'temp').mkdir()
  (d/'out').mkdir()
+ (d/'media-only').touch()
  (d/'title').write_text(url or Path(name).stem)
  try:
   if not url:
@@ -277,8 +258,8 @@ def submit_task(args,auth='',confirmed=None):
     while chunk:=request.stream.read(1024*1024):
      digest.update(chunk)
      f.write(chunk)
-  if url:save(d/'retry',{k:args.get(k,'') for k in ('url','mode','quality','ai','words','fast_subtitles')})
-  if not url:save(d/'local',dict(name=name,words=args.get('words',''),sha256=digest.hexdigest()))
+  if url:save(d/'retry',{k:args.get(k,'') for k in ('url','mode','quality','ai')})
+  if not url:save(d/'local',dict(name=name,sha256=digest.hexdigest()))
   save(d/'temp'/'args',dict(args,browser=auth))
  except Exception:
   shutil.rmtree(d);raise
@@ -294,7 +275,7 @@ def submit_task(args,auth='',confirmed=None):
     shutil.rmtree(d)
     return dict(duplicate=True,id=previous.name,serial=read(previous/'serial'),
      title=(previous/'title').read_text(),busy=running,failed=bool(prior.get('error')),
-     results=list(found),canBrief=not running and 'full' in found and wanted-found.keys()=={'brief'}),409
+     results=list(found)),409
    if not wanted or not wanted<=set(KINDS):
     shutil.rmtree(d)
     return '请选择要重新生成的成果',400
@@ -335,7 +316,7 @@ def retry(i,kind=None):
   if auth and (auth not in BROWSERS or not youtube(args['url']) or request.headers.get('Origin')!='http://'+host):abort(403)
   upload=False
   if kind:
-   if kind not in KINDS:abort(400)
+   if kind not in ('mp3','mp4'):abort(400)
    if kind=='mp4' and platform(args['url'])=='小宇宙':return '该单集只有音频',400
    if kind in found:return '该成果已经生成',409
    args.update(mode='outputs',ai=kind)
@@ -350,7 +331,7 @@ def retry(i,kind=None):
     if not name or not request.content_length:return '请选择原文件',400
     if args['name'] and args['name']!=name:return '请选择与原任务同名的文件',400
     args['name']=name
-  elif not spec.is_file():abort(409)
+  elif not spec.is_file() or not set(args.get('ai','').split(','))<={'mp4','mp3'}:abort(409)
   if shutil.disk_usage(ROOT).free<2**30+(request.content_length or 0):return '磁盘空间不足',400
   (d/'out').mkdir(exist_ok=True)
   (d/'temp').mkdir()
@@ -435,61 +416,13 @@ def preview(i,name):
 def download(i,name):
  if name.startswith('.') or (folder(i)/'out'/name).is_symlink():abort(404)
  return send_from_directory(folder(i)/'out',name,as_attachment=True)
-# Translation never occupies the media dispatcher or the library lock.
-from concurrent.futures import ThreadPoolExecutor
-translator=ThreadPoolExecutor(max_workers=1,thread_name_prefix='translation')
-translation_lock=threading.Lock()
-translations={}
-
-from translation import generate_translation, persist, saved_path
-
-def translation_dir(task):
- d=folder(task)
- if d.is_symlink() or (d/'out').is_symlink() or not (d/'state').is_file():abort(404)
- return d/'out'
-
-def translate_job(key,text,task):
- def update(**data):
-  with translation_lock:translations[key]=data
- try:
-  result=generate_translation(text,lambda msg:update(msg=msg))
-  if task:
-   with library_lock():persist(translation_dir(task),text,result)
-  update(done=True,text=result)
- except ValueError as exc:
-  update(done=True,error=str(exc)[:80])
- except Exception:
-  update(done=True,error='本地翻译或保存失败，请检查任务和模型后重试')
-
 @app.post('/translate')
-def translation():
- if not request.content_length or request.content_length>8*1024*1024:return '请提供 8 MB 以内的文稿',400
- text=request.get_data(as_text=True)
- if not text.strip():return '文稿为空',400
- task=request.args.get('task','')
- key=hashlib.sha256((task+':'+text).encode()).hexdigest()
- if task:
-  with library_lock():
-   path=saved_path(translation_dir(task),text)
-   if path.is_file() and not path.is_symlink():
-    return dict(id=key,found=True,text=path.read_text())
- with translation_lock:
-  job=translations.get(key)
-  if request.args.get('lookup'):return dict(id=key,found=bool(job and not job.get('error')))
-  if not job or job.get('error'):
-   if len(translations)>=16:
-    victim=next((k for k,v in translations.items() if v.get('done')),None)
-    if not victim:return '翻译队列已满，请稍后再试',429
-    del translations[victim]
-   translations[key]=dict(msg='等待翻译')
-   translator.submit(translate_job,key,text,task)
-  return dict(id=key)
-
-@app.get('/translate/<key>')
-def translation_status(key):
- with translation_lock:
-  if key not in translations:abort(404)
-  return translations[key]
+def saved_translation():
+ d=folder(request.args.get('task',''))
+ if d.is_symlink() or (d/'out').is_symlink() or not (d/'state').is_file():abort(404)
+ path=d/'out'/('.zh-'+hashlib.sha256(request.get_data()).hexdigest())
+ if path.is_file() and not path.is_symlink():return dict(found=True,text=path.read_text())
+ return dict(found=False)
 
 @app.post('/note')
 def note():
@@ -532,6 +465,6 @@ if __name__=='__main__':
  threading.Thread(target=dispatch,daemon=True).start()
  if foreground:
   threading.Thread(target=receive_tasks,daemon=True).start()
-  print('听笺前台模式 · 请在任务完成后再关闭此窗口。')
+  print('音视频下载前台模式 · 请在任务完成后再关闭此窗口。')
   sp.Popen(['/usr/bin/open','http://'+host])
  server.serve_forever()

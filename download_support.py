@@ -16,11 +16,11 @@ def browser_source(browser):
    (network/'Cookies').stat()
    # yt-dlp uses os.walk, which silently skips inaccessible directories.
    if not any(entry.name=='Cookies' for entry in network.iterdir()):
-    raise ValueError('Chrome 会话文件存在，但听笺无法在目录中列出它。请检查后台服务的访问权限。')
+    raise ValueError('Chrome 会话文件存在，但音视频下载无法在目录中列出它。请检查后台服务的访问权限。')
   except FileNotFoundError:
    pass  # Older Chrome layouts use the downloader's standard discovery.
   except PermissionError:
-   raise ValueError('macOS 拒绝听笺后台服务访问 Chrome 会话目录。重新登录 YouTube 无法解决此权限问题。') from None
+   raise ValueError('macOS 拒绝音视频下载后台服务访问 Chrome 会话目录。重新登录 YouTube 无法解决此权限问题。') from None
   else:
    return (browser,str(network))
  return (browser,)
@@ -29,7 +29,7 @@ def session_error(error):
  while error:
   msg=str(error).lower()
   if isinstance(error,PermissionError) or 'permission denied' in msg or 'operation not permitted' in msg:
-   return '浏览器会话访问被拒绝，请检查听笺运行进程的系统权限。'
+   return '浏览器会话访问被拒绝，请检查音视频下载运行进程的系统权限。'
   if 'keychain' in msg or 'decrypt' in msg:return '浏览器会话解密失败，请检查钥匙串授权。'
   if 'cookies database' in msg or isinstance(error,FileNotFoundError):return '找不到浏览器会话数据库，请检查浏览器配置目录和访问权限。'
   if msg=='empty':return '未读到 YouTube 会话，请确认所选浏览器的配置中已登录 YouTube。'
