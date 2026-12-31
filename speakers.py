@@ -1,8 +1,16 @@
+from pathlib import Path
+
+SEGMENTATION='models/speaker/sherpa-onnx-pyannote-segmentation-3-0/model.onnx'
+EMBEDDING='models/speaker/speaker.onnx'
+
+def speaker_available():
+ return Path(SEGMENTATION).is_file() and Path(EMBEDDING).is_file()
+
 def identify(x):
  import sherpa_onnx as so
  cfg=so.OfflineSpeakerDiarizationConfig(
-  segmentation=so.OfflineSpeakerSegmentationModelConfig(pyannote=so.OfflineSpeakerSegmentationPyannoteModelConfig(model='models/speaker/sherpa-onnx-pyannote-segmentation-3-0/model.onnx'),num_threads=3),
-  embedding=so.SpeakerEmbeddingExtractorConfig(model='models/speaker/speaker.onnx',num_threads=3),
+  segmentation=so.OfflineSpeakerSegmentationModelConfig(pyannote=so.OfflineSpeakerSegmentationPyannoteModelConfig(model=SEGMENTATION),num_threads=3),
+  embedding=so.SpeakerEmbeddingExtractorConfig(model=EMBEDDING,num_threads=3),
   clustering=so.FastClusteringConfig(num_clusters=-1,threshold=0.5),
   min_duration_on=0.2,min_duration_off=0.4)
  if not cfg.validate():raise ValueError('发言人模型配置无效')

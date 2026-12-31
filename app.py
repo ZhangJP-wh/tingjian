@@ -277,7 +277,7 @@ def submit_task(args,auth='',confirmed=None):
     while chunk:=request.stream.read(1024*1024):
      digest.update(chunk)
      f.write(chunk)
-  if url:save(d/'retry',{k:args.get(k,'') for k in ('url','mode','quality','ai','words')})
+  if url:save(d/'retry',{k:args.get(k,'') for k in ('url','mode','quality','ai','words','fast_subtitles')})
   if not url:save(d/'local',dict(name=name,words=args.get('words',''),sha256=digest.hexdigest()))
   save(d/'temp'/'args',dict(args,browser=auth))
  except Exception:

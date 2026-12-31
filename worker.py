@@ -1,5 +1,5 @@
 from filenames import output_name, numbered
-from speakers import identify,intervals,stamp,align
+from speakers import identify,intervals,stamp,align,speaker_available
 from app import ROOT,save,read,Path,sp,sys,re,shutil,os,time
 import traceback
 d=Path(sys.argv[1]); tmp=d/'temp'; out=d/'out'
@@ -95,6 +95,9 @@ def online():
       except Exception:continue
   sub=find_subtitles() if needs_text else None
 
+ if sub and not outputs & {'mp4','mp3'}:
+  if a.get('fast_subtitles')=='1' or not speaker_available():
+   return None,sub[0],sub[1]+' · 直接提取'
  status('下载视频' if 'mp4' in outputs else '获取音轨')
  cap={'720':'[height<=720]','1080':'[height<=1080]'}.get(a.get('quality'),'')
  fmt=f'bv{cap}+ba/b{cap}/bv{cap}' if 'mp4' in outputs else 'ba/b'
@@ -144,6 +147,8 @@ def proof_stage():
 def proof_transcript(s):
  # Keep the ASR text usable even if the language model cannot load or exits.
  write('识别原稿.txt',s)
+ from proofreading import needs_proof
+ if not needs_proof(s):return s,'无需中文校对'
  status('忠实校对 · 0%')
  if sp.call([sys.executable,__file__,str(d),'proof']) or not (tmp/'proof').is_file():
   return s,'校对不可用，已保留原文'
@@ -209,7 +214,7 @@ def main():
  if 'mp3' in outputs:
   status('提取 MP3');convert(src,'-vn','-q:a','2',tmp/'audio.mp3');emit(tmp/'audio.mp3','音频.mp3')
  if not needs_text:return '、'.join(sorted(outputs)).upper()+' 已保存'
- if s is None or (cues and needs_text and src is not None and src.exists()):
+ if s is None or (cues and needs_text and src is not None and src.exists() and speaker_available()):
   status('提取 16 kHz 单声道音频')
   import numpy as np
   try:
@@ -224,7 +229,7 @@ def main():
  else:turns=[]
  if s is not None and cues:
   s=align(cues,turns)
-  if not turns:origin+=' · 无法区分发言人'
+  if not turns and '直接提取' not in origin:origin+=' · 无法区分发言人'
  if s is None:
   if sp.call([sys.executable,__file__,str(d),'asr']):
    if not read(d/'state').get('done'):raise ValueError('语音模型意外退出，请先释放内存')

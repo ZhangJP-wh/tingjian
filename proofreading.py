@@ -10,6 +10,10 @@ TAG = re.compile(r'【\d+:\d\d:\d\d】\s*(?:发言人\s*(?:\d+|待确认))?')
 PROTECTED = set('不无没未非别否莫勿禁止零〇一二两三四五六七八九十百千万亿点半百分之年月日元他她它你我谁应能可必须')
 
 
+def needs_proof(text):
+    return bool(re.search('[一-鿿]{2}', TAG.sub(' ', text)))
+
+
 def chunks(text, limit=480):
     start = 0
     while start < len(text):
@@ -63,7 +67,7 @@ def proofread(text, title, terms, ask, progress):
         body = text[start:end]
         progress(start*100//len(text))
         masked = masked_text[start:end]
-        if re.search('[一-鿿]', masked):
+        if re.search('[一-鿿]{2}', masked):
             data = dict(标题=title[:160], 术语=terms[:300], 前文=text[max(0,start-180):start],
                         正文=body, 后文=text[end:end+180])
             reply = ask(SYSTEM, '\n'.join(f'{k}：{v}' for k,v in data.items())+'\n请输出正文的同音错词修正数组。')
@@ -78,9 +82,10 @@ def proofread(text, title, terms, ask, progress):
 
 
 def local_proofread(path, text, title, terms, progress):
-    from mlx_lm import load, generate
-    from mlx_lm.sample_utils import make_sampler
+    from mlx_lm import load
+    from inference import cached_generator
     model, tokenizer = load(str(path))
+    generate = cached_generator(model, tokenizer)
     def ask(system, data):
         prompt = tokenizer.apply_chat_template(
             [dict(role='system',content=system),
@@ -88,6 +93,5 @@ def local_proofread(path, text, title, terms, progress):
              dict(role='assistant',content='[["人工只能","人工智能"]]'),
              dict(role='user',content=data)],
             tokenize=False, add_generation_prompt=True, enable_thinking=False)
-        return '[' + generate(model, tokenizer, prompt=prompt+'[', max_tokens=160, prefill_step_size=512,
-                        sampler=make_sampler(temp=0)).split('</think>')[-1].strip()
+        return '[' + generate(prompt+'[', 160).split('</think>')[-1].strip()
     return proofread(text, title, terms, ask, progress)

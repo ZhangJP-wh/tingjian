@@ -110,6 +110,7 @@ article.located{outline:2px solid #13836c;outline-offset:2px}
 <label><input type="checkbox" value="mp4" id="mp4"> MP4 视频</label>
 <label><input type="checkbox" value="mp3" id="mp3"> MP3 音频</label></div>
 <small id="hint">优先使用现成字幕。千问转录的完整文字稿会自动忠实校对，并保留识别原稿。</small>
+<label id="fastOption" style="display:block;margin-top:6px;font-size:13px;color:#43635f"><input type="checkbox" id="fastSubtitles"> 有平台字幕时直接提取，保留时间戳，不区分发言人</label>
 <div id="edit">
 <input id="words" type="text" placeholder=" " maxlength="400" autocomplete="off" aria-label="识别提示词（可选），人名、专业术语用逗号分隔">
 <span id="measureWords" aria-hidden="true"></span>
@@ -258,6 +259,7 @@ function config(){
  $('mp4').disabled=(online&&siteName(shareUrl())==='小宇宙')||!!text||!!(!online&&f&&f.type.startsWith('audio/'))
  $('mp3').disabled=!!text
  $('quality').hidden=!online||$('mp4').disabled||!$('mp4').checked
+ $('fastOption').hidden=!online||$('mp4').checked||$('mp3').checked
  $('go').disabled=!document.querySelector('#chips input:checked:enabled')
  $('info').textContent=text?'直接整理导入的文字':online?'仅处理有权保存的内容':'文件仅在本机处理'
 }
@@ -330,7 +332,7 @@ $('go').onclick=async()=>{
  const u=shareUrl()
  if($('go').disabled)return
  if(online?!u:!f)return $('err').textContent=online?'请填写链接':'请先选择文件'
- let args=new URLSearchParams({url:online?u:'',name:online?'':f.name,mode:'outputs',quality:$('quality').value,words:$('words').value,ai:[...document.querySelectorAll('#chips input:checked:enabled')].map(e=>e.value).join(',')})
+ let args=new URLSearchParams({url:online?u:'',name:online?'':f.name,mode:'outputs',fast_subtitles:online&&!$('fastOption').hidden&&$('fastSubtitles').checked?'1':'',quality:$('quality').value,words:$('words').value,ai:[...document.querySelectorAll('#chips input:checked:enabled')].map(e=>e.value).join(',')})
  $('go').disabled=true;$('err').textContent='正在提交至本机…'
  const submittedLink=online?$('url').value:null
  try{
