@@ -1,7 +1,7 @@
 from filenames import numbered
 from pathlib import Path
 import sys,os,json,re,subprocess as sp,secrets,shutil,threading,signal,queue,time
-from platforms import platform, media_key
+from platforms import platform, media_key, browser_work
 import hashlib
 from flask import Flask,request,abort,send_from_directory,send_file
 import requests
@@ -123,9 +123,14 @@ def dispatch():
     save(d/'state',dict(done=True,error=True,msg='已停止' if (d/'stop').exists() else '处理异常，请检查可用内存与磁盘'))
    shutil.rmtree(d/'temp',ignore_errors=True)
    publish(d)
+EXTENSION_ORIGIN='chrome-extension://dhfoalbaaloibdaldhekjihdlflahaao'
+
 @app.before_request
 def guard():
  if request.host!=host:abort(403)
+ if request.endpoint=='extension_mp4' and request.method=='POST':
+  if request.headers.get('Origin')!=EXTENSION_ORIGIN or request.headers.get('X-Media-Download')!='1':abort(403)
+  return
  if request.headers.get('Sec-Fetch-Site')=='cross-site':abort(403)
  if request.method=='POST' and (request.headers.get('X-Local')!='1' or request.headers.get('Origin','http://'+host)!='http://'+host):abort(403)
 @app.after_request
@@ -224,6 +229,20 @@ def library():
   if a.get('error') and spec.is_file() and set(args.get('ai','').split(','))<={'mp4','mp3'}:a['retry']=args
   rows.append(dict(serial=read(d.parent/'serial'),canStop=d.parent.parent==pending,id=d.parent.name,title=(d.parent/'title').read_text(),files=files,**a))
  return dict(rows=sorted(rows,key=lambda r:r["serial"],reverse=True))
+@app.post('/extension/mp4')
+def extension_mp4():
+ if not request.content_length or request.content_length>16384:abort(400)
+ data=request.get_json(silent=True)
+ url=browser_work(data.get('url')) if isinstance(data,dict) else None
+ if not url or platform(url)=='小宇宙':return dict(message='请打开支持的视频作品页面后重试'),400
+ result=submit_task(dict(url=url,mode='outputs',ai='mp4',quality=''))
+ if isinstance(result,tuple):
+  body,status=result
+  if isinstance(body,dict):
+   return dict(id=body['id'],duplicate=True,serial=body['serial'],busy=body['busy'],hasVideo='mp4' in body['results']),status
+  return dict(message=body),status
+ return result
+
 @app.post('/start')
 @app.post('/submit')
 def start():

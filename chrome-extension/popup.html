@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>音视频下载</title>
+<style>
+*{box-sizing:border-box}
+body{width:390px;margin:0;background:#f5f6f2;color:#193431;font:14px/1.5 system-ui,"PingFang SC",sans-serif}
+header,footer,.bar{display:flex;align-items:center;gap:10px}
+header{padding:18px 16px 10px}h1{font-size:18px;margin:0;flex:1}
+button,input{font:inherit;color:inherit;accent-color:#086a58;cursor:pointer}
+button{border:1px solid #dbe4df;background:white;border-radius:9px;padding:6px 11px}
+button:hover{border-color:#086a58}button:disabled{opacity:.5;cursor:default}
+#search{cursor:text;margin:0 16px;padding:9px 12px;width:calc(100% - 32px);border:1px solid #ccd8d4;border-radius:10px}
+.bar,footer{justify-content:space-between;padding:11px 16px;font-size:13px}
+label{cursor:pointer;display:flex;align-items:center;gap:8px}
+input[type=checkbox]{margin:0;width:16px;height:16px;flex:none}
+#list{overflow:auto;max-height:316px;padding:0 16px}
+#list label{align-items:flex-start;background:white;border:1px solid #dce4de;border-radius:12px;padding:12px;gap:10px;margin-bottom:6px}
+#list label:has(:checked){background:#ecf8f3;border-color:#86bbae}
+#list input{margin-top:3px}
+#list span{overflow-wrap:anywhere}b{font-weight:550}
+small,a{display:block;font-size:12px;color:#57706c;margin-top:4px}
+a{color:#086a58}small.error{color:#a73324}
+footer{background:white;border-top:1px solid #dce4de;gap:8px}
+#download{background:#086a58;color:white;font-weight:600;padding:9px 15px;white-space:nowrap;border:none}
+#status{color:#516965}#empty{padding:6px 16px 22px;color:#57706c;margin:0}
+[hidden]{display:none!important}
+</style>
+<header><img src="icons/icon-48.png" width="26" height="26" alt=""><h1>音视频下载</h1><button id="refresh">重新扫描</button></header>
+<input id="search" type="search" hidden placeholder="搜索视频名称" aria-label="搜索视频名称">
+<div class="bar"><label><input id="all" type="checkbox">全选</label><span id="count"></span></div>
+<div id="list"></div><p id="empty">正在读取当前页面…</p>
+<footer><span id="status" role="status">平台视频下载为 MP4，直链保留原格式。</span><button id="download" disabled>下载所选</button></footer>
+<script src="scan.js"></script><script src="popup.js"></script>
+</html>
